@@ -10,19 +10,27 @@ python3 scripts/pipeline.py audio               # voices, lip-sync, music, SFX, 
 python3 scripts/pipeline.py build               # editable output/<episode>/draft/episode.blend
 python3 scripts/pipeline.py smoke               # four stills
 python3 scripts/pipeline.py preview             # first 5 s with sound -> preview.mp4
-python3 scripts/pipeline.py animatic            # optional: whole episode, 270x480
+python3 scripts/pipeline.py animatic            # whole episode with sound, 270x480; do this before a full render
 ```
 After the preview is approved (long job, resumable, safe to stop and restart):
 ```sh
 for s in audio build; do python3 scripts/pipeline.py $s --quality final; done
 python3 scripts/pipeline.py render --quality final --allow-full      # add --shard i/n to split across machines
-python3 scripts/pipeline.py assemble --quality final                 # 1080x1920 H.264/AAC, asserts size, frames, length
+python3 scripts/pipeline.py verify --quality final                   # lists missing, corrupt, duplicate or wrongly sized frames
+python3 scripts/pipeline.py repair --quality final                   # renders only those
+python3 scripts/pipeline.py assemble --quality final                 # 1080x1920 H.264/AAC, checked with ffprobe
 ```
 Options: `--episode NAME`, `--preset check|draft|preview|final`, `--device cpu`. After changing a scene, delete that episode's old frame folder before rendering again: resume keeps existing frames.
 On the Windows PC run `source scripts/env_local.sh` in Git Bash first and use `$FO_PYTHON` as Python.
 
 ## From Android
-Put the folder contents in a GitHub repository. Either ask Codex to work in it, or open **Actions → Food Origins render → Run workflow**: `draft` returns stills and the preview; `full` needs `RENDER` typed as approval and splits 1,800 frames over 40 CPU jobs. A full render is an estimated 75-100 runner hours on a public repository (4 vCPU, free, 20 jobs at a time, so roughly 4-5 hours). A private repository has 2 vCPU runners and only $12 of free use a month; the same render is an estimated $55-70, so keep private repositories to `draft`.
+Ask Codex to work in the repository, or open **Actions** and pick a workflow. Results appear on the **Releases** page.
+1. **Food Origins render**, mode `draft`: stills, a 5 s preview and full-quality timing frames.
+2. Same workflow, mode `animatic`: the whole episode at 270x480 with sound. Watch it.
+3. Same workflow, mode `full`, with `RENDER` typed as approval: 1,800 frames over 40 CPU jobs. It refuses to start without an animatic of exactly this version.
+4. **Assemble or recover episode**: only if step 3 stopped before the video was published. Give it the render run's number: it reuses the frames, renders up to 180 bad ones again and publishes. Frames are kept for 5 days.
+
+Public repositories render free. In a private one (2 vCPU runners, $12 of free use a month) a full render is an estimated $55-70, so stay with `draft`.
 
 ## New episode
 ```sh
@@ -40,6 +48,7 @@ This writes a full three-act draft story. Its dialogue is generic: research the 
 | `engine/props.py`, `sets.py`, `fx.py` | food and props; tavern, kitchen, store; steam, bubbles, salt, sparks |
 | `engine/director.py`, `core.py` | reads scene.json; materials, geometry, sparse editable keyframes |
 | `engine/render.py` | Cycles, GPU if found, otherwise CPU; atomic resumable frames, shards |
+| `scripts/pipeline.py`, `frames.py` | every stage; frame validation and repair lists |
 | `scripts/audio.py`, `sound.py` | Kokoro voices (eSpeak fallback); original synthesised music and SFX |
 
 An event is `[second, target, verb, ...arguments]`, e.g. `[4.64, "C", "pose", "jab~", 0.13]`. `~` mirrors a pose, `@diners` staggers a group, and `light:kitchen.fire` changes a lamp.

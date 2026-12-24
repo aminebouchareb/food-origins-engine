@@ -3,26 +3,34 @@
 ## Passed
 | Check | Result |
 |---|---|
-| Unit tests (both episodes) | 9/9 |
-| Potato-chip build, Windows and Linux (Blender 5.3.0) | OK, about 3,800 objects |
-| One frame for each of the 60 timeline beats | rendered and inspected; defects fixed |
-| Five-second preview | 540x960, 30 fps, 150 frames, H.264 + AAC, burnt-in captions |
-| Linux, CPU only, 1080x1920 final preset | 3 frames rendered; look matches the GPU frames |
-| Popcorn episode generated from the food name | audio, build and 4 stills rendered |
-| Narration (Kokoro-82M) | 20 lines, none truncated, peak -5.0 dB in the preview |
+| Unit tests | 13/13 (9 episode data, 4 recovery) |
+| Build | Windows, Linux (WSL) and GitHub runner; about 3,800 objects |
+| One still per timeline beat, and the 60 s animatic sampled at 4 frames per second | inspected; no jumps, clipping or missing props seen |
+| `verify` on 1,800 generated 1080x1920 frames with one deleted and one truncated | found exactly those two, 13 s |
+| `repair` | rendered only those two frames |
+| `assemble` on the repaired set | 1,800 frames, 1080x1920, AAC, 60 s; passed the ffprobe check; 3 min 15 s |
+| GitHub draft run | tests, Kokoro voices, build, 4 stills and 4 full-quality frames; frames match the PC's |
+| Popcorn episode generated from the food name | audio, build and 4 stills |
 
-## Speed, 1080x1920 final preset
-| Machine | Per frame | 1,800 frames |
+## Fixed
+- `probe()` parsed FFmpeg console text and raised `IndexError` on the GitHub runner after 150 good preview frames. It now reads ffprobe JSON and counts decoded frames.
+- PyTorch newer than 2.15 breaks Kokoro's tokenizer: the voice stack is pinned.
+- Bloom was blended in YUV, which gave a yellow-green cast: now in RGB.
+
+## Cycles or EEVEE
+Same scene, frames 100, 781, 1261 and 1771, 1080x1920, GTX 1060, nothing else running.
+
+| | Average per frame | Look |
 |---|---|---|
-| GTX 1060 (OptiX) | about 30 s | about 15 h |
-| i7-7700HQ, 8 threads, Linux under WSL | about 97 s | about 49 h |
+| Cycles, 24 samples | 29.1 s | reference |
+| EEVEE, 64 samples, ray tracing and fast GI on | 7.6 s | average brightness 13 to 36 % lower, SSIM 0.78 to 0.92 |
+
+EEVEE loses the bounced light: faces, food, ceilings and shop walls turn dark and flat. **Cycles stays.** EEVEE is available for comparison with `engine/render.py --engine eevee`. It was not timed on GitHub runners, which have no graphics card.
 
 ## Not tested
-- The GitHub Actions workflow has never run on GitHub, and `setup_linux.sh` has only had a syntax check.
-- The full 60 s render, the `animatic` stage and the `assemble` stage have not run.
-- Audio was measured, not judged by ear.
-- Motion was inspected frame by frame only for the first five seconds.
+- Repair jobs, the animatic mode and the version gate have not run on GitHub.
+- Audio was measured (-14 LUFS), not judged by ear.
 
 ## Known limits
 - Rigid one-piece arms only approximate crossed arms (44 s).
-- The WSL test used libraries unpacked by hand; `setup_linux.sh` installs the same packages with apt.
+- Render run 51631632852 started before the ffprobe fix, so its own last step is expected to fail after the frames are done. Its frames are assembled with `recover.yml`.

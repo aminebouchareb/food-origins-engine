@@ -1,0 +1,12 @@
+# Food Origins cloud production — agent instructions
+Read SERIES_STYLE.md and episodes/potato_chips/SPEC.md before edits. The supplied reference observations are the visual authority; audio remains unverified. Keep classic blocky characters and cinematic lighting. This is original Blender animation, not Roblox Studio output.
+
+## Goal and acceptance
+Deliver an editable .blend and an original 60s vertical potato-chip pilot, then extract genuinely reusable rigs, set/prop builders, camera, animation and audio systems for subsequent episodes. The engine is data-driven: change episodes/<id>/scene.json and timeline.json first, engine modules only for new capabilities. Keep all 60 timeline beats. TEST_REPORT.md lists what is verified and what is still open. Reuse working components. Do not copy reference footage as background. Distinguish provisional synthetic speech/SFX from final authorized audio and music.
+
+## Execution order
+1. Inspect runtime and repository; `python scripts/pipeline.py check`; run tests. If Blender missing, use authorized setup script or an approved remote runner, never assume GPU or network. Do not pay for services or start external jobs without approval.
+2. Run audio, then build (lip-sync needs speech.json). Render four stills, inspect each image, fix framing/geometry and test 5-second preview. Report timings, device, memory/disk constraints and estimated full CPU cost. Use scene/shot batches and resume missing frames; don't blindly render 1800 frames.
+3. Implement all 60 action beats using real animation curves and coordinated rigs; refine props, set dressing, faces, lighting, FX, camera, lip/gesture timing and captions. Extract reusable modules; timeline.json is episode-specific data. Add tests. Preserve .blend editability. Use reference clip assets only if accessible and authorized.
+4. Review full low-resolution animatic before requesting full-render approval. Render only after user approval: `python scripts/pipeline.py render --quality final --allow-full` (requires final build and audio first). Assemble with FFmpeg; verify 1080x1920, exactly 60s, 30 fps, audio and no UI. If 60fps requested, update frame logic and test first. Check actual video visually. Deliver accessible artifact link or tell user precisely where it is; do not pretend cloud workspace files are downloadable by default.
+5. Never claim completion if Blender, rendering, playback or assets were not verified. Do not overwrite or delete earlier episodes. No tokens/keys in repo.

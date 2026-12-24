@@ -1,0 +1,748 @@
+{
+ "id": "popcorn",
+ "duration": 60,
+ "fps": 30,
+ "timeline": [
+  {
+   "second": 0,
+   "action": "hook: @seated pose, C face, C look_at, C pose, W face, W pose, p1 move"
+  },
+  {
+   "second": 1,
+   "action": "reject: C face, C pose, p1 hop"
+  },
+  {
+   "second": 2,
+   "action": "room: @diners face, @diners face_to"
+  },
+  {
+   "second": 3,
+   "action": "room: C look_at, C pose"
+  },
+  {
+   "second": 4,
+   "action": "room: C look_at"
+  },
+  {
+   "second": 5,
+   "action": "rage: C pose"
+  },
+  {
+   "second": 6,
+   "action": "rage: C pose"
+  },
+  {
+   "second": 7,
+   "action": "rage: W nod"
+  },
+  {
+   "second": 8,
+   "action": "exit: W pose, W walk, W warp, wp show"
+  },
+  {
+   "second": 9,
+   "action": "exit: f1 hide, p1 hide, wp hide"
+  },
+  {
+   "second": 10,
+   "action": "kitchen: G look_at, G pose, W walk, W warp"
+  },
+  {
+   "second": 11,
+   "action": "kitchen: hold and camera move"
+  },
+  {
+   "second": 12,
+   "action": "kitchen: G look_at, W pose"
+  },
+  {
+   "second": 13,
+   "action": "kitchen: hold and camera move"
+  },
+  {
+   "second": 14,
+   "action": "chef: G face"
+  },
+  {
+   "second": 15,
+   "action": "chef: hold and camera move"
+  },
+  {
+   "second": 16,
+   "action": "chef: G face, G look_at"
+  },
+  {
+   "second": 17,
+   "action": "chef: hold and camera move"
+  },
+  {
+   "second": 18,
+   "action": "vow: G face, G pose, light:kitchen.fire power"
+  },
+  {
+   "second": 19,
+   "action": "vow: hold and camera move"
+  },
+  {
+   "second": 20,
+   "action": "work: G chop, G look_at, knife show"
+  },
+  {
+   "second": 21,
+   "action": "work: hold and camera move"
+  },
+  {
+   "second": 22,
+   "action": "work: hold and camera move"
+  },
+  {
+   "second": 23,
+   "action": "work 2: G chop"
+  },
+  {
+   "second": 24,
+   "action": "work 2: hold and camera move"
+  },
+  {
+   "second": 25,
+   "action": "work 2: hold and camera move"
+  },
+  {
+   "second": 26,
+   "action": "creation: G face, G pose, kf reveal, kf show, knife hide, kp show"
+  },
+  {
+   "second": 27,
+   "action": "creation: hold and camera move"
+  },
+  {
+   "second": 28,
+   "action": "creation: hold and camera move"
+  },
+  {
+   "second": 29,
+   "action": "creation: hold and camera move"
+  },
+  {
+   "second": 30,
+   "action": "smug: G pose, light:kitchen.fire power"
+  },
+  {
+   "second": 31,
+   "action": "smug: hold and camera move"
+  },
+  {
+   "second": 32,
+   "action": "smug: hold and camera move"
+  },
+  {
+   "second": 33,
+   "action": "delivery: W look_at, W pose, W walk, W warp, wf show, wp show"
+  },
+  {
+   "second": 34,
+   "action": "delivery: hold and camera move"
+  },
+  {
+   "second": 35,
+   "action": "overhead: C face, C look_at, C pose, W pose, W warp, p3 show, p3f show, wf hide, wp hide"
+  },
+  {
+   "second": 36,
+   "action": "overhead: hold and camera move"
+  },
+  {
+   "second": 37,
+   "action": "suspicion: C pose"
+  },
+  {
+   "second": 38,
+   "action": "suspicion: C pose"
+  },
+  {
+   "second": 39,
+   "action": "bite: C pose"
+  },
+  {
+   "second": 40,
+   "action": "bite: C chew, C face, C pose"
+  },
+  {
+   "second": 41,
+   "action": "bite: C face, C look_at"
+  },
+  {
+   "second": 42,
+   "action": "awe: hold and camera move"
+  },
+  {
+   "second": 43,
+   "action": "awe: hold and camera move"
+  },
+  {
+   "second": 44,
+   "action": "joy: C face, C pose, C stand"
+  },
+  {
+   "second": 45,
+   "action": "joy: C pose"
+  },
+  {
+   "second": 46,
+   "action": "joy: C pose"
+  },
+  {
+   "second": 47,
+   "action": "crowd: @diners face, @diners look_at, @diners pose, @diners stand, @diners turn"
+  },
+  {
+   "second": 48,
+   "action": "crowd: @diners cheer, C cheer"
+  },
+  {
+   "second": 49,
+   "action": "crowd: hold and camera move"
+  },
+  {
+   "second": 50,
+   "action": "crowd: hold and camera move"
+  },
+  {
+   "second": 51,
+   "action": "crowd: hold and camera move"
+  },
+  {
+   "second": 52,
+   "action": "overwhelmed: G face, G pose, board hide, g0 show, g0f show, g1 show, g1f show, g2 show, g2f show, g3 show, g3f show, kf hide, kp hide, salt hide"
+  },
+  {
+   "second": 53,
+   "action": "overwhelmed: G face, G look_at, G pose"
+  },
+  {
+   "second": 54,
+   "action": "regret: hold and camera move"
+  },
+  {
+   "second": 55,
+   "action": "regret: T face, T pose"
+  },
+  {
+   "second": 56,
+   "action": "today: hold and camera move"
+  },
+  {
+   "second": 57,
+   "action": "today: T look_at"
+  },
+  {
+   "second": 58,
+   "action": "today: T face, T look_at"
+  },
+  {
+   "second": 59,
+   "action": "punchline: hold and camera move"
+  }
+ ],
+ "dialogue": [
+  {
+   "start": 1,
+   "end": 4.4,
+   "speaker": "N",
+   "text": "They say popcorn was born from one terrible review."
+  },
+  {
+   "start": 4.7,
+   "end": 6.9,
+   "speaker": "C",
+   "text": "You call THIS popcorn?!"
+  },
+  {
+   "start": 7,
+   "end": 8,
+   "speaker": "W",
+   "text": "Right away, sir!"
+  },
+  {
+   "start": 12,
+   "end": 13.9,
+   "speaker": "W",
+   "text": "He hates it, chef."
+  },
+  {
+   "start": 14.2,
+   "end": 15.4,
+   "speaker": "G",
+   "text": "He hates it?"
+  },
+  {
+   "start": 16,
+   "end": 17.9,
+   "speaker": "N",
+   "text": "So the chef made a promise."
+  },
+  {
+   "start": 18,
+   "end": 19.9,
+   "speaker": "G",
+   "text": "I'll make it PERFECT!"
+  },
+  {
+   "start": 20.4,
+   "end": 24,
+   "speaker": "N",
+   "text": "All night long, popping and tasting, again and again."
+  },
+  {
+   "start": 30,
+   "end": 32.4,
+   "speaker": "G",
+   "text": "Let's see him complain now!"
+  },
+  {
+   "start": 37,
+   "end": 38.4,
+   "speaker": "C",
+   "text": "What is THIS?"
+  },
+  {
+   "start": 42.4,
+   "end": 43.6,
+   "speaker": "C",
+   "text": "Oh. My. God."
+  },
+  {
+   "start": 44,
+   "end": 46,
+   "speaker": "C",
+   "text": "THIS IS AMAZING!"
+  },
+  {
+   "start": 47.2,
+   "end": 48.4,
+   "speaker": "D",
+   "text": "I want one too!"
+  },
+  {
+   "start": 49,
+   "end": 51.6,
+   "speaker": "N",
+   "text": "By morning, the whole town wanted it."
+  },
+  {
+   "start": 53.7,
+   "end": 55.2,
+   "speaker": "G",
+   "text": "What have I done?"
+  },
+  {
+   "start": 55.8,
+   "end": 57.9,
+   "speaker": "N",
+   "text": "And today, popcorn is everywhere."
+  },
+  {
+   "start": 58.5,
+   "end": 59.9,
+   "speaker": "T",
+   "text": "Still a terrible review."
+  }
+ ],
+ "shots": [
+  [
+   0,
+   0.6,
+   "hook"
+  ],
+  [
+   0.6,
+   2,
+   "reject"
+  ],
+  [
+   2,
+   4.6,
+   "room"
+  ],
+  [
+   4.6,
+   8,
+   "rage"
+  ],
+  [
+   8,
+   10,
+   "exit"
+  ],
+  [
+   10,
+   14,
+   "kitchen"
+  ],
+  [
+   14,
+   18,
+   "chef"
+  ],
+  [
+   18,
+   20,
+   "vow"
+  ],
+  [
+   20,
+   23,
+   "work"
+  ],
+  [
+   23,
+   26,
+   "work 2"
+  ],
+  [
+   26,
+   30,
+   "creation"
+  ],
+  [
+   30,
+   33,
+   "smug"
+  ],
+  [
+   33,
+   35,
+   "delivery"
+  ],
+  [
+   35,
+   36.6,
+   "overhead"
+  ],
+  [
+   36.6,
+   39,
+   "suspicion"
+  ],
+  [
+   39,
+   41.4,
+   "bite"
+  ],
+  [
+   41.4,
+   44,
+   "awe"
+  ],
+  [
+   44,
+   47,
+   "joy"
+  ],
+  [
+   47,
+   52,
+   "crowd"
+  ],
+  [
+   52,
+   53.6,
+   "overwhelmed"
+  ],
+  [
+   53.6,
+   55.5,
+   "regret"
+  ],
+  [
+   55.5,
+   58.4,
+   "today"
+  ],
+  [
+   58.4,
+   60,
+   "punchline"
+  ]
+ ],
+ "effects": [
+  [
+   0.28,
+   "scrape"
+  ],
+  [
+   1.12,
+   "slam"
+  ],
+  [
+   2,
+   "gasp"
+  ],
+  [
+   5.3,
+   "whoosh"
+  ],
+  [
+   8.1,
+   "step"
+  ],
+  [
+   8.33,
+   "step"
+  ],
+  [
+   8.56,
+   "step"
+  ],
+  [
+   8.79,
+   "step"
+  ],
+  [
+   9.02,
+   "step"
+  ],
+  [
+   9.25,
+   "step"
+  ],
+  [
+   9.48,
+   "step"
+  ],
+  [
+   10,
+   "fry",
+   0.3
+  ],
+  [
+   18,
+   "hit"
+  ],
+  [
+   20.27,
+   "chop"
+  ],
+  [
+   20.6,
+   "chop"
+  ],
+  [
+   20.93,
+   "chop"
+  ],
+  [
+   21.27,
+   "chop"
+  ],
+  [
+   21.6,
+   "chop"
+  ],
+  [
+   21.93,
+   "chop"
+  ],
+  [
+   22.27,
+   "chop"
+  ],
+  [
+   22.6,
+   "chop"
+  ],
+  [
+   22.93,
+   "chop"
+  ],
+  [
+   23.13,
+   "chop",
+   0.7
+  ],
+  [
+   23.3,
+   "chop",
+   0.7
+  ],
+  [
+   23.47,
+   "chop",
+   0.7
+  ],
+  [
+   23.63,
+   "chop",
+   0.7
+  ],
+  [
+   23.8,
+   "chop",
+   0.7
+  ],
+  [
+   23.97,
+   "chop",
+   0.7
+  ],
+  [
+   24.13,
+   "chop",
+   0.7
+  ],
+  [
+   24.3,
+   "chop",
+   0.7
+  ],
+  [
+   24.47,
+   "chop",
+   0.7
+  ],
+  [
+   24.63,
+   "chop",
+   0.7
+  ],
+  [
+   24.8,
+   "chop",
+   0.7
+  ],
+  [
+   24.97,
+   "chop",
+   0.7
+  ],
+  [
+   25.13,
+   "chop",
+   0.7
+  ],
+  [
+   25.3,
+   "chop",
+   0.7
+  ],
+  [
+   25.47,
+   "chop",
+   0.7
+  ],
+  [
+   25.63,
+   "chop",
+   0.7
+  ],
+  [
+   25.8,
+   "chop",
+   0.7
+  ],
+  [
+   25.97,
+   "chop",
+   0.7
+  ],
+  [
+   26.6,
+   "salt"
+  ],
+  [
+   35,
+   "clink"
+  ],
+  [
+   40,
+   "crunch",
+   1.6
+  ],
+  [
+   44,
+   "cheer",
+   0.5
+  ],
+  [
+   47.2,
+   "cheer"
+  ],
+  [
+   49.6,
+   "cheer"
+  ],
+  [
+   52,
+   "gasp"
+  ],
+  [
+   55.5,
+   "whoosh"
+  ],
+  [
+   59.7,
+   "hit"
+  ]
+ ],
+ "music": [
+  [
+   0,
+   16,
+   "comic",
+   0.9
+  ],
+  [
+   16,
+   33,
+   "suspense",
+   1.0
+  ],
+  [
+   33,
+   39.8,
+   "anticipation",
+   0.8
+  ],
+  [
+   44,
+   55.4,
+   "triumph",
+   1.0
+  ],
+  [
+   55.5,
+   59.6,
+   "modern",
+   0.95
+  ]
+ ],
+ "titles": [
+  [
+   2.2,
+   4.4,
+   "According to legend"
+  ]
+ ],
+ "captions": {
+  "font": "Anton",
+  "size": 128,
+  "margin_v": 430,
+  "red": [
+   "TERRIBLE",
+   "HATES",
+   "THIS",
+   "DONE"
+  ],
+  "cyan": [
+   "PERFECT!",
+   "AMAZING",
+   "POPCORN"
+  ]
+ },
+ "stills": [
+  0.5,
+  19,
+  40,
+  59
+ ]
+}

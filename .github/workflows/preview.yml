@@ -1,0 +1,88 @@
+name: Food Origins render
+# Manual only. "draft" makes audio, .blend, four stills and optionally the 5 s preview.
+# "full" renders the 1080x1920 episode on parallel CPU runners and needs the word RENDER typed as approval.
+on:
+  workflow_dispatch:
+    inputs:
+      episode: { description: Episode folder name, type: string, default: potato_chips }
+      mode: { description: What to make, type: choice, options: [draft, full], default: draft }
+      preview: { description: 'draft: also render the 5 second preview', type: boolean, default: true }
+      approve: { description: 'full: type RENDER to approve using many runner hours', type: string, default: '' }
+permissions:
+  contents: read
+env:
+  EP: ${{ inputs.episode }}
+  FO_DEVICE: cpu
+jobs:
+  scene:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/cache@v4
+        with: { path: '~/.cache/huggingface', key: kokoro-82m }
+      - run: bash scripts/setup_linux.sh --voices && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: python -m unittest discover -s tests -v
+      - run: python scripts/pipeline.py audio --episode "$EP"
+      - run: python scripts/pipeline.py build --episode "$EP"
+      - if: inputs.mode == 'draft'
+        run: python scripts/pipeline.py smoke --episode "$EP"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scene
+          path: |
+            output/${{ inputs.episode }}/draft/episode.blend
+            output/${{ inputs.episode }}/draft/stills
+            output/${{ inputs.episode }}/draft/audio.wav
+            output/${{ inputs.episode }}/draft/speech.json
+            output/${{ inputs.episode }}/draft/captions.ass
+            output/${{ inputs.episode }}/draft/audio_report.json
+          retention-days: 14
+  preview:
+    if: inputs.mode == 'draft' && inputs.preview
+    needs: scene
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/setup_linux.sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v4
+        with: { name: scene, path: 'output/${{ inputs.episode }}/draft' }
+      - run: python3 scripts/pipeline.py preview --episode "$EP" --preset draft
+      - uses: actions/upload-artifact@v4
+        with: { name: preview, path: 'output/${{ inputs.episode }}/draft/preview.mp4', retention-days: 14 }
+  frames:
+    if: inputs.mode == 'full' && inputs.approve == 'RENDER'
+    needs: scene
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/setup_linux.sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v4
+        with: { name: scene, path: 'output/${{ inputs.episode }}/final' }
+      - run: python3 scripts/pipeline.py render --episode "$EP" --quality final --allow-full --shard ${{ matrix.shard }}/40
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'frames-${{ matrix.shard }}', path: 'output/${{ inputs.episode }}/final/frames', retention-days: 5 }
+  episode:
+    needs: frames
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - uses: actions/download-artifact@v4
+        with: { name: scene, path: 'output/${{ inputs.episode }}/final' }
+      - uses: actions/download-artifact@v4
+        with: { pattern: frames-*, merge-multiple: true, path: 'output/${{ inputs.episode }}/final/frames' }
+      - run: python3 scripts/pipeline.py assemble --episode "$EP" --quality final
+      - uses: actions/upload-artifact@v4
+        with: { name: episode, path: 'output/${{ inputs.episode }}/final/episode.mp4', retention-days: 30 }

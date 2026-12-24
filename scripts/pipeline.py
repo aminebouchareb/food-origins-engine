@@ -46,7 +46,7 @@ def encode(o, frames, out, fps, first, count, captions, crf, height, total):
         vf += f",drawbox=color=black:t=fill:enable='gte(n,{count - 2})'"
     cmd = [FF, '-v', 'error', '-y', '-framerate', fps, '-start_number', first, '-i', frames.resolve() / 'frame_%04d.png']
     if (o / 'audio.wav').exists():
-        cmd += ['-ss', (first - 1) / fps, '-i', 'audio.wav', '-c:a', 'aac', '-b:a', '192k']
+        cmd += ['-ss', (first - 1) / fps, '-i', 'audio.wav', '-af', 'loudnorm=I=-14:TP=-2:LRA=11,aresample=48000', '-c:a', 'aac', '-b:a', '192k']
     cmd += ['-frames:v', count, '-t', count / fps, '-filter_complex', f'[0:v]{vf}[v]', '-map', '[v]']
     if (o / 'audio.wav').exists():
         cmd += ['-map', '1:a']

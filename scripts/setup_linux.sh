@@ -19,6 +19,6 @@ fi
 ln -sfn "$HOME/.local/opt/blender-$V-linux-x64/blender" "$HOME/.local/bin/blender"
 "$HOME/.local/bin/blender" -b --version | head -1
 if [[ "${1:-}" == --voices ]]; then
-  python3 -m pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-  python3 -m pip install -q "kokoro>=0.9.4" soundfile numpy pillow
+  python3 -m pip install -q torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+  python3 -m pip install -q kokoro==0.9.4 misaki==0.9.4 spacy==3.8.18 transformers==5.24.1 huggingface_hub==2.4.0 numpy==2.4.6 soundfile pillow  # tested together
 fi

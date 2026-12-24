@@ -53,6 +53,22 @@ jobs:
       - run: python3 scripts/pipeline.py preview --episode "$EP" --preset draft
       - uses: actions/upload-artifact@v4
         with: { name: preview, path: 'output/${{ inputs.episode }}/draft/preview.mp4', retention-days: 14 }
+  timing:                      # full-quality sample frames: real cost per frame before anyone approves a full render
+    if: inputs.mode == 'draft'
+    needs: scene
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { frame: [100, 781, 1261, 1771] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/setup_linux.sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v4
+        with: { name: scene, path: 'output/${{ inputs.episode }}/draft' }
+      - run: nproc && blender -b "output/$EP/draft/episode.blend" --python-exit-code 1 --python engine/render.py -- --frames ${{ matrix.frame }} --out timing --preset final --device cpu
+      - uses: actions/upload-artifact@v4
+        with: { name: 'timing-${{ matrix.frame }}', path: timing, retention-days: 14 }
   frames:
     if: inputs.mode == 'full' && inputs.approve == 'RENDER'
     needs: scene

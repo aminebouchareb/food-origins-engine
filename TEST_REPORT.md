@@ -10,6 +10,7 @@
 | `repair` | rendered only those two frames |
 | `assemble` on the repaired set | 1,800 frames, 1080x1920, AAC, 60 s; passed the ffprobe check; 3 min 15 s |
 | GitHub draft run | tests, Kokoro voices, build, 4 stills and 4 full-quality frames; frames match the PC's |
+| GitHub recovery sample (`recover.yml`, run 51641613395) | assembled and published 150 finished frames of the active render: 1080x1920, 30 fps, 5 s, AAC; captions and frames inspected |
 | Popcorn episode generated from the food name | audio, build and 4 stills |
 
 ## Fixed

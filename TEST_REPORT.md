@@ -11,6 +11,7 @@
 | `assemble` on the repaired set | 1,800 frames, 1080x1920, AAC, 60 s; passed the ffprobe check; 3 min 15 s |
 | GitHub draft run | tests, Kokoro voices, build, 4 stills and 4 full-quality frames; frames match the PC's |
 | GitHub recovery sample (`recover.yml`, run 51641613395) | assembled and published 150 finished frames of the active render: 1080x1920, 30 fps, 5 s, AAC; captions and frames inspected |
+| Full episode (render run 51631632852, assembled by `recover.yml` run 51684953924) | all 40 sections finished; frame check found nothing to repair; 1,800 frames, 1080x1920, 30 fps, 60 s, AAC, -14.2 LUFS, true peak -1.0 dBTP; no black or frozen parts; one frame per second inspected; the quiet 42 to 45 s is in the spec |
 | Popcorn episode generated from the food name | audio, build and 4 stills |
 
 ## Fixed
@@ -34,4 +35,4 @@ EEVEE loses the bounced light: faces, food, ceilings and shop walls turn dark an
 
 ## Known limits
 - Rigid one-piece arms only approximate crossed arms (44 s).
-- Render run 51631632852 started before the ffprobe fix, so its own last step is expected to fail after the frames are done. Its frames are assembled with `recover.yml`.
+- Render run 51631632852 started before the ffprobe fix, so its own last step failed after the frames were done, as expected. Its frames were assembled with `recover.yml`; none were rendered again.

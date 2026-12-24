@@ -41,7 +41,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--frames', required=True); p.add_argument('--out', type=Path, required=True)
     p.add_argument('--preset', choices=PRESETS, default='draft'); p.add_argument('--device', default=os.getenv('FO_DEVICE', 'auto'))
-    p.add_argument('--samples', type=int); p.add_argument('--shard', default='0/1'); p.add_argument('--force', action='store_true')
+    p.add_argument('--engine', choices=['cycles', 'eevee'], default='cycles'); p.add_argument('--samples', type=int); p.add_argument('--shard', default='0/1'); p.add_argument('--force', action='store_true')
     a = p.parse_args(sys.argv[sys.argv.index('--') + 1:])
     sc = bpy.context.scene
     r, c = sc.render, sc.cycles
@@ -56,6 +56,11 @@ def main():
     c.caustics_reflective = c.caustics_refractive = False
     c.sample_clamp_indirect, c.blur_glossy = 3., 1.
     c.use_animated_seed, c.adaptive_min_samples, c.use_light_tree = True, 6, True
+    if a.engine == 'eevee':                        # comparison only: see TEST_REPORT.md
+        r.engine, dev = 'BLENDER_EEVEE', 'EEVEE'
+        e = sc.eevee
+        e.taa_render_samples, e.use_shadows, e.use_raytracing, e.use_fast_gi = a.samples or 64, True, True, True
+        e.shadow_ray_count, e.ray_tracing_options.resolution_scale = 2, '1'
     r.image_settings.file_format, r.image_settings.color_mode = 'PNG', 'RGB'
     a.out.mkdir(parents=True, exist_ok=True)
     i, n = map(int, a.shard.split('/'))

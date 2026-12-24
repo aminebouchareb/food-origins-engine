@@ -1,0 +1,76 @@
+name: Assemble or recover episode
+# Turns the frames of an existing "Food Origins render" run into the finished video, without rendering them again.
+# Checks every frame first. Up to 180 missing or damaged frames are rendered again; more than that stops the job.
+# "sample" only reads: it encodes up to 5 s of whatever is finished, so it is safe while a render is still running.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: Number at the end of the render run's web address, type: string, required: true }
+      episode: { description: Episode folder name, type: string, default: potato_chips }
+      sample: { description: 'Test only: short clip from the frames finished so far', type: boolean, default: false }
+  workflow_call:
+    inputs:
+      run_id: { type: string, required: true }
+      episode: { type: string, required: true }
+      sample: { type: boolean, default: false }
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  EP: ${{ inputs.episode }}
+  RUN: ${{ inputs.run_id }}
+  FO_DEVICE: cpu
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs: { parts: '${{ steps.v.outputs.parts }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh run download "$RUN" -p 'frames-*' -D in
+      - id: v
+        run: |
+          python3 scripts/pipeline.py verify --episode "$EP" --quality final --collect in
+          python3 scripts/frames.py parts "output/$EP/final/frames_report.json" ${{ inputs.sample && '--sample' || '' }} >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: frames-report, path: 'output/${{ inputs.episode }}/final/frames_report.json', overwrite: true }
+  repair:
+    needs: check
+    if: needs.check.outputs.parts != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix: { part: '${{ fromJSON(needs.check.outputs.parts) }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: '~/.local/opt', key: blender-5.3.0 }
+      - run: bash scripts/setup_linux.sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: gh run download "$RUN" -n scene -D "output/$EP/final"
+      - run: python3 scripts/pipeline.py repair --episode "$EP" --quality final --frames '${{ matrix.part }}'
+      - uses: actions/upload-artifact@v4
+        with: { name: 'repaired-${{ strategy.job-index }}', path: 'output/${{ inputs.episode }}/final/frames', retention-days: 5, overwrite: true }
+  assemble:
+    needs: [check, repair]
+    if: ${{ !cancelled() && needs.check.result == 'success' && (needs.repair.result == 'success' || needs.repair.result == 'skipped') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env: { STAGE: "${{ inputs.sample && 'sample' || 'assemble' }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - run: gh run download "$RUN" -p 'frames-*' -D in && gh run download "$RUN" -n scene -D "output/$EP/final"
+      - if: needs.repair.result == 'success'
+        run: gh run download "$GITHUB_RUN_ID" -p 'repaired-*' -D in
+      - run: python3 scripts/pipeline.py "$STAGE" --episode "$EP" --quality final --collect in
+      - run: |
+          if [ "$STAGE" = sample ]; then TAG=draft; OUT="$EP-sample.mp4"; mv "output/$EP/final/sample.mp4" "$OUT"
+          else TAG="$EP"; OUT="$EP.mp4"; mv "output/$EP/final/episode.mp4" "$OUT"; fi
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "1080x1920, from render run $RUN"
+          gh release upload "$TAG" "$OUT" --clobber
+      - uses: actions/upload-artifact@v4
+        with: { name: episode, path: '*.mp4', retention-days: 30, overwrite: true }

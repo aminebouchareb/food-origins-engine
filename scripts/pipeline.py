@@ -3,11 +3,16 @@
 Audio runs before build because lip-sync is baked from the generated speech.
 The full render never starts without --allow-full.
 """
-import argparse, json, os, re, shutil, subprocess, sys, time
+import argparse, json, os, shutil, subprocess, sys, time
+from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FF = os.getenv('FFMPEG', 'ffmpeg')
+sys.path.insert(0, str(ROOT))
+from scripts import frames as fr
+
+FF, FP = os.getenv('FFMPEG', 'ffmpeg'), os.getenv('FFPROBE', 'ffprobe')
+FULL = (1080, 1920)
 PY = os.getenv('FO_PYTHON', sys.executable)
 
 
@@ -16,13 +21,24 @@ def run(cmd, **k):
 
 
 def probe(path):
-    """Frame count, size, fps, duration and streams using ffmpeg alone (ffprobe not required)."""
-    r = subprocess.run([FF, '-hide_banner', '-i', str(path), '-map', '0:v:0', '-c', 'copy', '-f', 'null', '-'], capture_output=True, text=True, encoding='utf-8', errors='replace').stderr
-    dur = re.search(r'Duration: (\d+):(\d+):([\d.]+)', r)
-    v = re.search(r'Video: (\w+).*?(\d{3,4})x(\d{3,4}).*?([\d.]+) fps', r)
-    a = re.search(r'Audio: (\w+)', r)
-    return dict(duration=round(int(dur[1]) * 3600 + int(dur[2]) * 60 + float(dur[3]), 2), codec=v[1], width=int(v[2]), height=int(v[3]),
-                fps=float(v[4]), frames=int(re.findall(r'frame=\s*(\d+)', r)[-1]), audio=a[1] if a else None)
+    """Size, fps, duration and streams from ffprobe JSON. Frames are decoded and counted, so a damaged file cannot pass."""
+    r = subprocess.run([FP, '-v', 'error', '-count_frames', '-show_format', '-show_streams', '-of', 'json', str(path)],
+                       capture_output=True, text=True, encoding='utf-8', check=True)
+    if r.stderr.strip():
+        raise RuntimeError(f'{path} has decoding errors: {r.stderr.strip()[:500]}')
+    d = json.loads(r.stdout)
+    v = next(x for x in d['streams'] if x['codec_type'] == 'video')
+    a = next((x for x in d['streams'] if x['codec_type'] == 'audio'), {})
+    return dict(duration=round(float(d['format']['duration']), 2), codec=v['codec_name'], width=v['width'], height=v['height'],
+                fps=float(Fraction(v['avg_frame_rate'])), frames=int(v['nb_read_frames']), audio=a.get('codec_name'))
+
+
+def expect(info, size, frames, fps):
+    """Stop unless the finished video is exactly what was asked for."""
+    want = dict(width=size[0], height=size[1], frames=frames, fps=float(fps), audio='aac')
+    wrong = {k: (info[k], v) for k, v in want.items() if info[k] != v}
+    if wrong or abs(info['duration'] - frames / fps) > .1:
+        raise RuntimeError(f'Video check failed (got, expected): {wrong}, {info}')
 
 
 def grade(h, captions):
@@ -42,6 +58,8 @@ def encode(o, frames, out, fps, first, count, captions, crf, height, total):
     for f in (ROOT / 'assets' / 'fonts').glob('*.ttf'):
         shutil.copy2(f, fonts / f.name)
     vf = grade(height, captions and (o / 'captions.ass').exists())
+    if first > 1:                                  # captions are timed from the start of the episode
+        vf = f'setpts=PTS+{(first - 1) / fps}/TB,{vf},setpts=PTS-STARTPTS'
     if first + count - 1 >= total:                 # comic cut to black on the final two frames
         vf += f",drawbox=color=black:t=fill:enable='gte(n,{count - 2})'"
     cmd = [FF, '-v', 'error', '-y', '-framerate', fps, '-start_number', first, '-i', frames.resolve() / 'frame_%04d.png']
@@ -59,11 +77,13 @@ def encode(o, frames, out, fps, first, count, captions, crf, height, total):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('stage', choices=['check', 'audio', 'build', 'smoke', 'preview', 'animatic', 'render', 'assemble'])
+    p.add_argument('stage', choices=['check', 'audio', 'build', 'smoke', 'preview', 'animatic', 'render', 'verify', 'repair', 'assemble', 'sample'])
     p.add_argument('--episode', default='potato_chips'); p.add_argument('--quality', choices=['draft', 'final'], default='draft')
     p.add_argument('--preset', help='override render preset: check, draft, preview, final')
     p.add_argument('--device', default=os.getenv('FO_DEVICE', 'auto'), help='auto or cpu'); p.add_argument('--shard', default='0/1', help='i/n contiguous slice, for parallel runners')
     p.add_argument('--allow-full', action='store_true'); p.add_argument('--no-captions', action='store_true')
+    p.add_argument('--collect', type=Path, help='verify/assemble/sample: first gather frames from the sub-folders of this folder')
+    p.add_argument('--frames', help='repair: only these frames, e.g. 12,40-45')
     p.add_argument('--blender', default=os.getenv('BLENDER', 'blender'))
     a = p.parse_args()
     ep = ROOT / 'episodes' / a.episode
@@ -73,16 +93,16 @@ def main():
     fps, total = d['fps'], round(d['fps'] * d['duration'])
     blend = o / 'episode.blend'
 
-    def render(frames, preset, folder):
+    def render(frames, preset, folder, *extra):
         if not blend.exists():
             p.error('Run audio, then build, first.')
         t = time.time()
         run([a.blender, '-b', blend, '--python-exit-code', '1', '--python', ROOT / 'engine' / 'render.py', '--', '--frames', frames, '--out', folder,
-             '--preset', preset, '--device', a.device, '--shard', a.shard])
+             '--preset', preset, '--device', a.device, '--shard', a.shard, *extra])
         print(f'{preset} {frames} shard {a.shard}: {time.time() - t:.0f}s')
 
     if a.stage == 'check':
-        for n in (a.blender, FF, 'espeak-ng'):
+        for n in (a.blender, FF, FP, 'espeak-ng'):
             print(n, '->', shutil.which(n) or ('OK' if Path(n).exists() else 'MISSING'))
         k = subprocess.run([PY, '-c', 'import importlib.util as u;print(bool(u.find_spec("kokoro")))'], capture_output=True, text=True).stdout.strip()
         print('kokoro voices ->', k, '| CPUs', os.cpu_count(), '| free disk GB', round(shutil.disk_usage(o).free / 1e9, 1))
@@ -98,17 +118,41 @@ def main():
         encode(o, o / 'preview_frames', 'preview.mp4', fps, 1, 5 * fps, not a.no_captions, 17, 1280, total)
     elif a.stage == 'animatic':
         render(f'1-{total}', a.preset or 'check', o / 'animatic_frames')
-        encode(o, o / 'animatic_frames', 'animatic.mp4', fps, 1, total, not a.no_captions, 21, 480, total)
+        if a.shard == '0/1':                       # parallel jobs only render; the last call finds every frame and encodes
+            i = encode(o, o / 'animatic_frames', 'animatic.mp4', fps, 1, total, not a.no_captions, 21, 480, total)
+            expect(i, (i['width'], i['height']), total, fps)
     elif a.stage == 'render':
         if not a.allow_full:
             p.error('The full render needs explicit approval: --allow-full')
         render(f'1-{total}', a.preset or 'final', o / 'frames')
-    elif a.stage == 'assemble':
-        miss = [i for i in range(1, total + 1) if not (o / 'frames' / f'frame_{i:04d}.png').is_file()]
-        if miss:
-            p.error(f'Missing {len(miss)} frames; first {miss[:5]}. Run render again to resume.')
-        i = encode(o, o / 'frames', 'episode.mp4', fps, 1, total, not a.no_captions, 17, 1920, total)
-        assert (i['width'], i['height'], i['frames'], i['audio']) == (1080, 1920, total, 'aac') and abs(i['duration'] - d['duration']) < .1, i
+    elif a.stage in ('verify', 'repair', 'assemble', 'sample'):
+        if a.collect:
+            clash = fr.collect(a.collect, o / 'frames', FULL)
+            if clash:
+                print(f'{len(clash)} frames were delivered twice; kept one valid copy of each')
+        if a.stage == 'repair' and a.frames:
+            return render(a.frames, 'final', o / 'frames', '--force')
+        bad = fr.validate(o / 'frames', total, FULL)
+        kinds = {}
+        for r in bad.values():
+            kinds[r.split(':')[0]] = kinds.get(r.split(':')[0], 0) + 1
+        rep = dict(total=total, valid=total - len(bad), invalid=kinds, frames=fr.ranges(bad), reasons={i: r for i, r in bad.items() if r != 'missing'})
+        (o / 'frames_report.json').write_text(json.dumps(rep, indent=1))
+        print('FRAMES', json.dumps({k: v for k, v in rep.items() if k != 'reasons'}), *list(rep['reasons'].items())[:20])
+        if a.stage == 'repair' and bad:
+            if len(bad) > fr.REPAIR_MAX and not a.allow_full:
+                p.error(f'{len(bad)} frames need rendering, above the repair limit of {fr.REPAIR_MAX}: --allow-full')
+            render(fr.ranges(bad), 'final', o / 'frames', '--force')
+            bad = fr.validate(o / 'frames', total, FULL)
+        if a.stage == 'sample':                    # proves the recovery path on whatever part of a render exists
+            part = fr.longest_run(set(range(1, total + 1)) - set(bad))[:5 * fps]
+            if not part:
+                p.error('No valid frame yet')
+            expect(encode(o, o / 'frames', 'sample.mp4', fps, part[0], len(part), not a.no_captions, 17, FULL[1], total), FULL, len(part), fps)
+        elif bad and a.stage != 'verify':
+            p.error(f'{len(bad)} invalid frames: {fr.ranges(bad)}. Run the repair stage.')
+        elif a.stage == 'assemble':
+            expect(encode(o, o / 'frames', 'episode.mp4', fps, 1, total, not a.no_captions, 17, FULL[1], total), FULL, total, fps)
 
 
 if __name__ == '__main__':

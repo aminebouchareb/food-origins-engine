@@ -1,11 +1,13 @@
 name: Food Origins render
 # Manual only. "draft" makes audio, .blend, four stills and optionally the 5 s preview.
-# "full" renders the 1080x1920 episode on parallel CPU runners and needs the word RENDER typed as approval.
+# "animatic" makes the whole episode at 270x480 with sound, on the Releases page, to judge motion and timing.
+# "full" renders the 1080x1920 episode on parallel CPU runners. It needs the word RENDER typed as approval and an animatic
+# of exactly this version of the engine and episode. recover.yml then checks, repairs, assembles and publishes.
 on:
   workflow_dispatch:
     inputs:
       episode: { description: Episode folder name, type: string, default: potato_chips }
-      mode: { description: What to make, type: choice, options: [draft, full], default: draft }
+      mode: { description: What to make, type: choice, options: [draft, animatic, full], default: draft }
       preview: { description: 'draft: also render the 5 second preview', type: boolean, default: true }
       approve: { description: 'full: type RENDER to approve using many runner hours', type: string, default: '' }
 permissions:
@@ -26,7 +28,7 @@ jobs:
       - uses: actions/cache@v4
         with: { path: '~/.local/opt', key: blender-5.3.0 }
       - run: bash scripts/setup_linux.sh --voices && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - run: python -m unittest discover -s tests -v
+      - run: python -m unittest discover -s tests -v   # recovery tests need ffmpeg, installed above
       - run: python scripts/pipeline.py audio --episode "$EP"
       - run: python scripts/pipeline.py build --episode "$EP"
       - if: inputs.mode == 'draft'
@@ -75,9 +77,56 @@ jobs:
       - run: nproc && blender -b "output/$EP/draft/episode.blend" --python-exit-code 1 --python engine/render.py -- --frames ${{ matrix.frame }} --out timing --preset final --device cpu
       - uses: actions/upload-artifact@v4
         with: { name: 'timing-${{ matrix.frame }}', path: timing, retention-days: 14 }
-  frames:
-    if: inputs.mode == 'full' && inputs.approve == 'RENDER'
+  animatic_frames:
+    if: inputs.mode == 'animatic'
     needs: scene
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy: { matrix: { shard: [0,1,2,3,4,5] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: '~/.local/opt', key: blender-5.3.0 }
+      - run: bash scripts/setup_linux.sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v4
+        with: { name: scene, path: 'output/${{ inputs.episode }}/draft' }
+      - run: python3 scripts/pipeline.py animatic --episode "$EP" --shard ${{ matrix.shard }}/6
+      - uses: actions/upload-artifact@v4
+        with: { name: 'animatic-${{ matrix.shard }}', path: 'output/${{ inputs.episode }}/draft/animatic_frames', retention-days: 3, overwrite: true }
+  animatic:
+    needs: animatic_frames
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: '~/.local/opt', key: blender-5.3.0 }
+      - run: bash scripts/setup_linux.sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v4
+        with: { name: scene, path: 'output/${{ inputs.episode }}/draft' }
+      - uses: actions/download-artifact@v4
+        with: { pattern: animatic-*, merge-multiple: true, path: 'output/${{ inputs.episode }}/draft/animatic_frames' }
+      - run: python3 scripts/pipeline.py animatic --episode "$EP"
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=$(git rev-parse HEAD:engine "HEAD:episodes/$EP" | sha1sum | cut -c1-10)
+          cp "output/$EP/draft/animatic.mp4" "$EP-animatic-$V.mp4"
+          gh release view draft >/dev/null 2>&1 || gh release create draft --prerelease --title draft --notes "Drafts"
+          gh release upload draft "$EP-animatic-$V.mp4" --clobber
+  gate:
+    if: inputs.mode == 'full' && inputs.approve == 'RENDER'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=$(git rev-parse HEAD:engine "HEAD:episodes/$EP" | sha1sum | cut -c1-10)
+          gh release view draft --json assets -q '.assets[].name' | grep -qx "$EP-animatic-$V.mp4" || {
+            echo "::error::No animatic of this exact version. Run mode 'animatic', watch it on the Releases page, then run 'full'."; exit 1; }
+  frames:
+    needs: [scene, gate]
     runs-on: ubuntu-24.04
     timeout-minutes: 355
     strategy:
@@ -96,24 +145,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'frames-${{ matrix.shard }}', path: 'output/${{ inputs.episode }}/final/frames', retention-days: 5, overwrite: true }
-  episode:
-    needs: frames
-    runs-on: ubuntu-24.04
-    permissions: { contents: write }
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - uses: actions/download-artifact@v4
-        with: { name: scene, path: 'output/${{ inputs.episode }}/final' }
-      - uses: actions/download-artifact@v4
-        with: { pattern: frames-*, merge-multiple: true, path: 'output/${{ inputs.episode }}/final/frames' }
-      - run: python3 scripts/pipeline.py assemble --episode "$EP" --quality final
-      - uses: actions/upload-artifact@v4
-        with: { name: episode, path: 'output/${{ inputs.episode }}/final/episode.mp4', retention-days: 30 }
-      - name: Publish to the Releases page
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          cp "output/$EP/final/episode.mp4" "$EP.mp4"
-          gh release view "$EP" >/dev/null 2>&1 || gh release create "$EP" --title "$EP" --notes "1080x1920, 60 seconds"
-          gh release upload "$EP" "$EP.mp4" --clobber
+  episode:                     # also runs when some frames failed: up to 180 are repaired
+    needs: [gate, frames]
+    if: ${{ !cancelled() && needs.gate.result == 'success' }}
+    permissions: { contents: write, actions: read }
+    uses: ./.github/workflows/recover.yml
+    with: { run_id: '${{ github.run_id }}', episode: '${{ inputs.episode }}' }

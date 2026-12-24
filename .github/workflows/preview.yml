@@ -23,6 +23,8 @@ jobs:
         with: { python-version: '3.12' }
       - uses: actions/cache@v4
         with: { path: '~/.cache/huggingface', key: kokoro-82m }
+      - uses: actions/cache@v4
+        with: { path: '~/.local/opt', key: blender-5.3.0 }
       - run: bash scripts/setup_linux.sh --voices && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - run: python -m unittest discover -s tests -v
       - run: python scripts/pipeline.py audio --episode "$EP"
@@ -47,6 +49,8 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: '~/.local/opt', key: blender-5.3.0 }
       - run: bash scripts/setup_linux.sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@v4
         with: { name: scene, path: 'output/${{ inputs.episode }}/draft' }
@@ -63,6 +67,8 @@ jobs:
       matrix: { frame: [100, 781, 1261, 1771] }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: '~/.local/opt', key: blender-5.3.0 }
       - run: bash scripts/setup_linux.sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@v4
         with: { name: scene, path: 'output/${{ inputs.episode }}/draft' }
@@ -81,16 +87,19 @@ jobs:
         shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39]
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: '~/.local/opt', key: blender-5.3.0 }
       - run: bash scripts/setup_linux.sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@v4
         with: { name: scene, path: 'output/${{ inputs.episode }}/final' }
       - run: python3 scripts/pipeline.py render --episode "$EP" --quality final --allow-full --shard ${{ matrix.shard }}/40
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'frames-${{ matrix.shard }}', path: 'output/${{ inputs.episode }}/final/frames', retention-days: 5 }
+        with: { name: 'frames-${{ matrix.shard }}', path: 'output/${{ inputs.episode }}/final/frames', retention-days: 5, overwrite: true }
   episode:
     needs: frames
     runs-on: ubuntu-24.04
+    permissions: { contents: write }
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -102,3 +111,9 @@ jobs:
       - run: python3 scripts/pipeline.py assemble --episode "$EP" --quality final
       - uses: actions/upload-artifact@v4
         with: { name: episode, path: 'output/${{ inputs.episode }}/final/episode.mp4', retention-days: 30 }
+      - name: Publish to the Releases page
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp "output/$EP/final/episode.mp4" "$EP.mp4"
+          gh release view "$EP" >/dev/null 2>&1 || gh release create "$EP" --title "$EP" --notes "1080x1920, 60 seconds"
+          gh release upload "$EP" "$EP.mp4" --clobber

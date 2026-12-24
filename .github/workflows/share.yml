@@ -1,0 +1,23 @@
+name: Share results
+# Copies the images and videos of a finished "Food Origins render" run to the Releases page (public, opens on a phone).
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { description: Number at the end of the run's web address, type: string, required: true }
+      tag: { description: Release name, type: string, default: draft }
+permissions:
+  contents: write
+  actions: read
+jobs:
+  share:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', RUN: '${{ inputs.run_id }}', TAG: '${{ inputs.tag }}' }
+    steps:
+      - run: |
+          for p in scene 'timing-*' preview episode; do gh run download "$RUN" -p "$p" -D in || echo "no $p"; done
+          mkdir out; cd in
+          find . -name '*.png' -o -name '*.mp4' -o -name 'render_*.json' -o -name audio_report.json | while read -r f; do cp "$f" "../out/$(echo "${f#./}" | tr '/ ' '--')"; done
+          ls -la ../out
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --title "$TAG" --notes "Renders from run $RUN"
+          gh release upload "$TAG" ../out/* --clobber

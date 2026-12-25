@@ -36,3 +36,6 @@ EEVEE loses the bounced light: faces, food, ceilings and shop walls turn dark an
 ## Known limits
 - Rigid one-piece arms only approximate crossed arms (44 s).
 - Render run 51631632852 started before the ffprobe fix, so its own last step failed after the frames were done, as expected. Its frames were assembled with `recover.yml`; none were rendered again.
+
+## Reference-style correction branch (25 December 2026)
+Code changes: crisp rectangular fry meshes, reduced plate pile, opt-in low-bevel R6 limbs and block hair, flatter facial decoration, less extreme depth of field, higher opening camera, eye-level crowd composition and a coordinated amber reveal. Story and existing release remain unchanged. The earlier test results above refer to main before these changes. The new scene must be rendered and reviewed against the original reference MP4s; no claim of visual approval or full render success for this branch.

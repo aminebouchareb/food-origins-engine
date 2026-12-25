@@ -36,3 +36,20 @@ EEVEE loses the bounced light: faces, food, ceilings and shop walls turn dark an
 ## Known limits
 - Rigid one-piece arms only approximate crossed arms (44 s).
 - Render run 51631632852 started before the ffprobe fix, so its own last step failed after the frames were done, as expected. Its frames were assembled with `recover.yml`; none were rendered again.
+
+## Reference-style corrections (25 December 2026, branch `integrate/reference-style`)
+Compared by eye with the original videos: cotton candy (63.6 s) and both pizza edits (56 s, 68 s) match the lengths in SERIES_STYLE.md exactly. The frozen city clip was compared with the 59.9 s edit of the same episode; SERIES_STYLE.md lists 59.4 s.
+
+| Found | Changed in code |
+|---|---|
+| White ringed eyes, which no reference uses | black ovals with a larger highlight |
+| Brows cut through the fringe, seam in the moustache | brow heights limited (unit test), halves joined |
+| Flat cap instead of hair, shiny skin | hair wraps sides and back; matte skin and hair; dark curls for the teen |
+| Wood-coloured fries, dark macro chip, merged chips in the bag, badge over "99%" | food colours, macro and bag lights, flatter hero chip, lower print |
+| Yellow whites | neutral restaurant lights |
+| Crowd small above empty carpet | diners grouped behind the customer on the cut at 49 s, closer camera |
+
+- Unit tests: 18/18. The other beats (35 stills) and popcorn (build and 4 stills) were inspected: no breakage seen.
+- `clips` stage: tested locally with two shards, then on GitHub (run 51775395247): four clips, each 540x960, 150 frames, 5 s, AAC; no black or frozen parts. The final hair shape came after that run, so the clips were rendered again.
+- A later assembly no longer replaces an episode that is already published (not yet exercised on GitHub).
+- Not done: full render of this version. The published episode is the earlier version.

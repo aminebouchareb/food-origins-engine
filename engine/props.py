@@ -32,27 +32,29 @@ def fry_mesh(th=.10, ln=.42, seed=0, raw=False):
     if key in Ctx.meshes:
         return Ctx.meshes[key]
     rnd = random.Random(seed)
-    bend, tw = rnd.uniform(-.035, .035), rnd.uniform(-.2, .2)
+    bend, tw = rnd.uniform(-.011, .011), rnd.uniform(-.075, .075)
     seg, v, f, c = 9, [], [], []
-    b = th * .16
+    b = th * .10
     ring = [(-th / 2 + b, -th / 2), (th / 2 - b, -th / 2), (th / 2, -th / 2 + b), (th / 2, th / 2 - b), (th / 2 - b, th / 2), (-th / 2 + b, th / 2),
             (-th / 2, th / 2 - b), (-th / 2, -th / 2 + b)]
-    body, tip = ((.95, .84, .50), (.93, .80, .44)) if raw else ((.95, .55, .055), (.58, .20, .014))
+    body, tip = ((.96, .88, .66), (.90, .77, .44)) if raw else ((.96, .58, .085), (.66, .27, .030))
     for i in range(seg + 1):
         u = i / seg * 2 - 1
-        k = .80 if abs(u) == 1 else 1.
+        k = .97 if abs(u) == 1 else 1. + .025 * math.sin(u * 7 + seed)
         a = tw * u
         for x, z in ring:
-            w = 1 + .06 * noise.noise(Vector((x * 9 + seed, z * 9, u * 2)))
+            w = 1 + .10 * noise.noise(Vector((x * 15 + seed, z * 15, u * 3)))
             xx, zz = x * k * w, z * k * w
             v.append((xx * math.cos(a) - zz * math.sin(a), u * ln / 2, xx * math.sin(a) + zz * math.cos(a) + bend * (1 - u * u)))
-            c.append(mix(body, tip, max(0, abs(u) - .72) * 3 + .35 * noise.noise(Vector((x * 14, u * 5 + seed, z * 14)))))
+            edge = .04 + .16 * (ring.index((x, z)) % 2) if not raw else .02
+            c.append(mix(body, tip, edge + max(0, abs(u) - .70) * 3.2 + .48 * noise.noise(Vector((x * 31, u * 8 + seed, z * 31)))))
     for i in range(seg):
         for j in range(8):
             k = (j + 1) % 8
             f.append((i * 8 + j, (i + 1) * 8 + j, (i + 1) * 8 + k, i * 8 + k))
     f += [tuple(range(8)), tuple(reversed(range(seg * 8, seg * 8 + 8)))]
-    me = mesh('fry', v, f, food_mat(), colors=c, sharp=50)
+    surface = mat('Fry crisp raw' if raw else 'Fry crisp cooked', kind='vcol', rough=.78 if raw else .66, coat=.02, scale=65., bump=.14)
+    me = mesh('fry', v, f, surface, colors=c, sharp=28)
     Ctx.meshes[key] = me
     return me
 
@@ -65,7 +67,7 @@ def disc_mesh(r=.16, th=.012, seed=0, kind='chip'):
     rnd = random.Random(seed * 7 + 1)
     A, B = (56, 14) if kind == 'hero' else (30, 8)
     chip = kind != 'raw'
-    curl = rnd.uniform(.9, 1.5) if chip else .06
+    curl = rnd.uniform(.9, 1.5) * (.45 if kind == 'hero' else 1) if chip else .06
     ph, asp = rnd.uniform(0, 6.28), rnd.uniform(.86, .98)
     v, f, c = [], [], []
     spots = [(rnd.uniform(-.8, .8), rnd.uniform(-.8, .8), rnd.uniform(.07, .17)) for _ in range(7)]
@@ -423,7 +425,7 @@ def bag(loc, parent=None, w=.62, h=.86, color=(.86, .055, .035), label='CRISPO',
     if label:
         text(name + ' label', label, w * .235, wh, (0, -t - .022, h * .24), root)
     if sub:
-        text(name + ' sub', sub, w * .10, wh, (0, -t - .012, -h * .345), root)
+        text(name + ' sub', sub, w * .10, wh, (0, -t - .012, -h * .405), root)
     if open_top:
-        lathe(name + ' lining', [(1, 0), (.84, -h * .06), (.62, -h * .25), (.55, -h * .5), (.48, -h * .8), (.0001, -h * .82)], mat('Foil inside', (.20, .21, .24), .42, .8), (0, 0, h / 2 - .003), root, 32, cap=False).scale = (w * .455, t * 1.32, 1)
+        lathe(name + ' lining', [(1, 0), (.84, -h * .06), (.62, -h * .25), (.55, -h * .5), (.48, -h * .8), (.0001, -h * .82)], mat('Foil inside', (.50, .52, .56), .50, .35), (0, 0, h / 2 - .003), root, 32, cap=False).scale = (w * .455, t * 1.32, 1)
     return root

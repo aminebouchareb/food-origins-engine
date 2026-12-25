@@ -149,12 +149,12 @@ def tavern(o, **k):
         box('pass shelf', (2.9, Y1 + 1.72, z), (1.6, .28, .05), wood, r, .01)
         for i in range(4):
             cyl('pass pot', (2.4 + i * .34, Y1 + 1.70, z + .13), .11, .20, mat('Copper', (.86, .36, .15), .25, 1.), r)
-    L = {'key': light('tavern key', 'AREA', (o[0] - 2.6, o[1] - 2.8, 3.6), 215, (1, .89, .74), 1.5, (o[0] + .1, o[1] + .6, 1.1)),
+    L = {'key': light('tavern key', 'AREA', (o[0] - 2.6, o[1] - 2.8, 3.6), 215, (1, .95, .87), 1.5, (o[0] + .1, o[1] + .6, 1.1)),
          'fill': light('tavern fill', 'AREA', (o[0] + 2.6, o[1] - 3.6, 2.6), 30, (.72, .80, 1), 2.6, (o[0], o[1] + .8, 1.2)),
-         'rim': light('tavern rim', 'AREA', (o[0] + .9, o[1] + 2.9, 3.7), 130, (1, .74, .44), 1.1, (o[0], o[1] + .7, 1.4)),
-         'room': light('tavern room', 'AREA', (o[0] - .4, o[1] + 1.9, 4.0), 95, (1, .84, .64), 3.8, (o[0] - .4, o[1] + 2.3, 0)),
+         'rim': light('tavern rim', 'AREA', (o[0] + .9, o[1] + 2.9, 3.7), 130, (1, .82, .60), 1.1, (o[0], o[1] + .7, 1.4)),
+         'room': light('tavern room', 'AREA', (o[0] - .4, o[1] + 1.9, 4.0), 95, (1, .91, .79), 3.8, (o[0] - .4, o[1] + 2.3, 0)),
          'door': light('tavern door', 'AREA', (o[0] + 2.9, o[1] + Y1 + 1.0, 3.0), 75, (1, .56, .22), .9, (o[0] + 2.9, o[1] + Y1 - .2, .9)),
-         'window': light('tavern window', 'AREA', (o[0] + X0 + .3, o[1] + .2, 2.7), 150, (1, .86, .62), 1.6, (o[0], o[1] + .6, .9), size_y=2.2)}
+         'window': light('tavern window', 'AREA', (o[0] + X0 + .3, o[1] + .2, 2.7), 150, (1, .92, .78), 1.6, (o[0], o[1] + .6, .9), size_y=2.2)}
     return {'root': r, 'lights': L}
 
 
@@ -263,6 +263,7 @@ def store(o, **k):
     L = {'key': light('store key', 'AREA', (o[0] - 1.2, o[1] - 2.6, 3.2), 95, (1, .97, .92), 1.5, (o[0], o[1], 1.2)),
          'fill': light('store fill', 'AREA', (o[0] + 1.5, o[1] - 3.2, 2.0), 45, (.86, .93, 1), 2.2, (o[0], o[1], 1.2)),
          'rim': light('store rim', 'AREA', (o[0] + .5, o[1] + 1.8, 3.3), 80, (.90, .96, 1), 1.0, (o[0], o[1], 1.4)),
+         'bag': light('store bag', 'POINT', (o[0] + .10, o[1] - .62, 2.0), 0, (1, .95, .86), .12),
          'room': light('store room', 'AREA', (o[0], o[1] + 2.4, 3.45), 130, (1, .98, .95), 1.6, (o[0], o[1] + 2.4, 0), size_y=6.)}
     return {'root': r, 'lights': L}
 

@@ -77,12 +77,13 @@ def encode(o, frames, out, fps, first, count, captions, crf, height, total):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('stage', choices=['check', 'audio', 'build', 'smoke', 'preview', 'animatic', 'render', 'verify', 'repair', 'assemble', 'sample'])
-    p.add_argument('--episode', default='potato_chips'); p.add_argument('--quality', choices=['draft', 'final'], default='draft')
+    p.add_argument('stage', choices=['check', 'audio', 'build', 'smoke', 'preview', 'clips', 'animatic', 'render', 'verify', 'repair', 'assemble', 'sample'])
+    p.add_argument('--episode', default='potato_chips'); p.add_argument('--quality', choices=['draft', 'final', 'review'], default='draft')
     p.add_argument('--preset', help='override render preset: check, draft, preview, final')
     p.add_argument('--device', default=os.getenv('FO_DEVICE', 'auto'), help='auto or cpu'); p.add_argument('--shard', default='0/1', help='i/n contiguous slice, for parallel runners')
     p.add_argument('--allow-full', action='store_true'); p.add_argument('--no-captions', action='store_true')
     p.add_argument('--collect', type=Path, help='verify/assemble/sample: first gather frames from the sub-folders of this folder')
+    p.add_argument('--clips', default='0-5', help='clips: time windows in seconds, e.g. 0-5,28-33')
     p.add_argument('--frames', help='repair: only these frames, e.g. 12,40-45')
     p.add_argument('--blender', default=os.getenv('BLENDER', 'blender'))
     a = p.parse_args()
@@ -116,6 +117,16 @@ def main():
     elif a.stage == 'preview':
         render(f'1-{5 * fps}', a.preset or 'preview', o / 'preview_frames')
         encode(o, o / 'preview_frames', 'preview.mp4', fps, 1, 5 * fps, not a.no_captions, 17, 1280, total)
+    elif a.stage == 'clips':                       # short review windows, without touching the rest of the episode
+        wins = fr.windows(a.clips, d['duration'])
+        if sum(y - x for x, y in wins) > d['duration'] / 2 and not a.allow_full:
+            p.error('Clips cover more than half of the episode: --allow-full')
+        render(','.join(f'{x * fps + 1}-{y * fps}' for x, y in wins), a.preset or 'preview', o / 'clip_frames')
+        if a.shard == '0/1':
+            for x, y in wins:
+                n = (y - x) * fps
+                i = encode(o, o / 'clip_frames', f'clip_{x:02}-{y:02}.mp4', fps, x * fps + 1, n, not a.no_captions, 17, 960, total)
+                expect(i, (i['width'], i['height']), n, fps)
     elif a.stage == 'animatic':
         render(f'1-{total}', a.preset or 'check', o / 'animatic_frames')
         if a.shard == '0/1':                       # parallel jobs only render; the last call finds every frame and encodes

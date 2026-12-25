@@ -71,6 +71,9 @@ jobs:
           if [ "$STAGE" = sample ]; then TAG=draft; OUT="$EP-sample.mp4"; mv "output/$EP/final/sample.mp4" "$OUT"
           else TAG="$EP"; OUT="$EP.mp4"; mv "output/$EP/final/episode.mp4" "$OUT"; fi
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "1080x1920, from render run $RUN"
+          if [ "$STAGE" != sample ] && gh release view "$TAG" --json assets -q '.assets[].name' | grep -qx "$OUT"; then
+            mv "$OUT" "$EP-run$RUN.mp4"; OUT="$EP-run$RUN.mp4"      # never replace an episode that is already published
+          fi
           gh release upload "$TAG" "$OUT" --clobber
       - uses: actions/upload-artifact@v4
         with: { name: episode, path: '*.mp4', retention-days: 30, overwrite: true }

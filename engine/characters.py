@@ -76,7 +76,7 @@ class Actor:
         L = look
         classic = bool(L.get('classic_edges'))
         skin = mat('Skin %s%s' % (L['skin'], ' matte' if classic else ''), SKIN[L['skin']], .62 if classic else .5, coat=0 if classic else .12, specular=.3 if classic else .5)
-        hair = mat('Hair ' + L.get('hair_color', 'black'), HAIR[L.get('hair_color', 'black')], .55, specular=.22)
+        hair = mat('Hair ' + L.get('hair_color', 'black'), HAIR[L.get('hair_color', 'black')], .75, specular=.15)
         c = lambda k, d: mat(f"Cloth {L.get(k, d)}", tuple(L.get(k, d)), .8, kind='cloth')
         shirt, pants, sleeve = c('shirt', (.85, .84, .80)), c('pants', (.03, .03, .04)), c('sleeve', L.get('shirt', (.85, .84, .80)))
         shoe = mat('Shoe %s' % (L.get('shoe', (.035, .022, .018)),), tuple(L.get('shoe', (.035, .022, .018))), .3, coat=.3)
@@ -205,10 +205,10 @@ class Actor:
             # Reference silhouette: broad flat cap, straight side panels, restrained bevels.
             # No row of shiny cylindrical quiffs obscuring the face.
             # The fringe never drops below z=.172, the top of the highest eyebrow.
-            box(n + ' block hair crown', (0, .012, .233), (.515, .505, .09), m, h, .014)
-            box(n + ' block hair back', (0, .205, .06), (.525, .13, .28), m, h, .012)
+            box(n + ' block hair crown', (0, .018, .232), (.530, .500, .088), m, h, .016)
+            box(n + ' block hair back', (0, .200, .045), (.530, .136, .33), m, h, .014)
             for s in (-1, 1):
-                box(n + ' block hair side', (s * .235, .055, .10), (.055, .30, .22), m, h, .010)
+                box(n + ' block hair side', (s * .238, .040, .085), (.054, .37, .25), m, h, .012)
             if style == 'block_slick':
                 box(n + ' side swept fringe', (-.072, -.212, .215), (.37, .09, .086), m, h, .012)
                 box(n + ' side part', (.186, -.204, .228), (.14, .09, .062), m, h, .012)

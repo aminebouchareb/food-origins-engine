@@ -196,7 +196,7 @@ class Director:
                 T['loc'].to(a, d, p); T['at'].to(a, d, l)
                 T['lens'].to(a, d, (12 / math.tan(D(fov) / 2),))
                 f = Vector(sh['focus']) + o if 'focus' in sh else l
-                T['foc'].to(a, d, ((f - p).length,)); T['stop'].to(a, d, (sh.get('fstop', 2.8) * .35,))
+                T['foc'].to(a, d, ((f - p).length,)); T['stop'].to(a, d, (sh.get('fstop', 2.8) * self.s.get('camera_dof_scale', .35),))
             sc.timeline_markers.new(f"{i:02} {sh.get('name', sh['set'])}", frame=frame(t0))
             for ts, amp in sh.get('shake', []):
                 tr = track(rig, 'location', (0, 0, 0))

@@ -61,11 +61,11 @@ POSES = {
 }
 
 
-def limb(name, loc, parent, cloth, end, end_h, h=.80, w=.392):
+def limb(name, loc, parent, cloth, end, end_h, h=.80, w=.392, edge=.022):
     """R6 limb: pivot 0.2 below its top; cloth upper block plus skin/shoe end block."""
     p = empty(name, loc, parent)
-    box(name + ' cloth', (0, 0, .2 - (h - end_h) / 2), (w, w, h - end_h), cloth, p, .022)
-    box(name + ' end', (0, 0, .2 - h + end_h / 2 + .002), (w * .985, w * .985, end_h), end, p, .03)
+    box(name + ' cloth', (0, 0, .2 - (h - end_h) / 2), (w, w, h - end_h), cloth, p, edge)
+    box(name + ' end', (0, 0, .2 - h + end_h / 2 + .002), (w * .985, w * .985, end_h), end, p, min(.03, edge * 1.35))
     return p
 
 
@@ -82,15 +82,16 @@ class Actor:
         self.root = empty(name, (0, 0, 0))
         self.hips = empty(name + ' hips', (0, 0, HIP), self.root)
         self.body = empty(name + ' body', (0, 0, .2), self.hips)          # torso bottom centre
-        box(name + ' torso', (0, 0, .4), TORSO, shirt, self.body, .03)
+        edge = .008 if L.get('classic_edges') else .022
+        box(name + ' torso', (0, 0, .4), TORSO, shirt, self.body, .012 if L.get('classic_edges') else .03)
         self.head = empty(name + ' head', (0, 0, 1.025), self.body)
         hp = [(round(a, 4), round(b, 4)) for a, b in rounded_profile(faces.R, .50, .105, 6)]
         lathe(name + ' headmesh', hp, skin, parent=self.head, seg=40, sharp=0)
         cyl(name + ' neck', (0, 0, -.235), .13, .09, skin, self.head)
-        self.arm = {'R': limb(name + ' armR', (-.6, 0, .60), self.body, sleeve, skin, .16),
-                    'L': limb(name + ' armL', (.6, 0, .60), self.body, sleeve, skin, .16)}
-        self.leg = {'R': limb(name + ' legR', (-.2, 0, 0), self.hips, pants, shoe, .15),
-                    'L': limb(name + ' legL', (.2, 0, 0), self.hips, pants, shoe, .15)}
+        self.arm = {'R': limb(name + ' armR', (-.6, 0, .60), self.body, sleeve, skin, .16, edge=edge),
+                    'L': limb(name + ' armL', (.6, 0, .60), self.body, sleeve, skin, .16, edge=edge)}
+        self.leg = {'R': limb(name + ' legR', (-.2, 0, 0), self.hips, pants, shoe, .15, edge=edge),
+                    'L': limb(name + ' legL', (.2, 0, 0), self.hips, pants, shoe, .15, edge=edge)}
         self.hand = {k: empty(f'{name} hand{k}', (0, 0, -.60), a) for k, a in self.arm.items()}
         self.tray = empty(name + ' tray', (0, -.60, .47), self.body)
         self.facepivot = empty(name + ' gaze', (0, 0, 0), self.head)
@@ -199,6 +200,19 @@ class Actor:
         n, h = self.name, self.head
         if style == 'none':
             return
+        if style in ('block_slick', 'block_short'):
+            # Reference silhouette: broad flat cap, straight side panels, restrained bevels.
+            # No row of shiny cylindrical quiffs obscuring the face.
+            box(n + ' block hair crown', (0, .012, .235), (.51, .49, .13), m, h, .012)
+            box(n + ' block hair back', (0, .194, .065), (.47, .095, .25), m, h, .008)
+            for s in (-1, 1):
+                box(n + ' block hair side', (s * .215, .015, .105), (.075, .39, .21), m, h, .008)
+            if style == 'block_slick':
+                box(n + ' side swept fringe', (-.060, -.208, .192), (.36, .095, .112), m, h, .010, rot=(0, 5, 0))
+                box(n + ' side part', (.184, -.196, .215), (.12, .10, .086), m, h, .009)
+            else:
+                box(n + ' short fringe', (0, -.206, .196), (.47, .083, .09), m, h, .008)
+            return
         # helmet shell cut away around the face: reads as chunky Roblox hair, never clips the head
         seg, prof = 48, [(a, z) for a, z in rounded_profile(faces.R + .016, .535, .12, 6)][1:]
         low = {'short': -.05, 'slick': -.08, 'mop': -.12, 'long': -.26, 'bun': -.10}[style]
@@ -264,7 +278,8 @@ class Actor:
             o = sh.build(self.name + ' moustache', self.head)
             o.data.materials[0] = m
             o.scale = (1.012, 1.012, 1)
-            mod = o.modifiers.new('Thickness', 'SOLIDIFY'); mod.thickness, mod.offset = .022, 0
+            if not self.look.get('flat_face'):
+                mod = o.modifiers.new('Thickness', 'SOLIDIFY'); mod.thickness, mod.offset = .022, 0
 
     # ------------------------------------------------------------ performance verbs
     @staticmethod

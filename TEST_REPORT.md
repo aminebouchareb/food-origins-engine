@@ -30,7 +30,7 @@ Same scene, frames 100, 781, 1261 and 1771, 1080x1920, GTX 1060, nothing else ru
 EEVEE loses the bounced light: faces, food, ceilings and shop walls turn dark and flat. **Cycles stays.** EEVEE is available for comparison with `engine/render.py --engine eevee`. It was not timed on GitHub runners, which have no graphics card.
 
 ## Not tested
-- Repair jobs, the animatic mode and the version gate have not run on GitHub.
+- Repair jobs have not run on GitHub (no render has needed them). The animatic mode and the version gate have, see the end of this report.
 - Audio was measured (-14 LUFS), not judged by ear.
 
 ## Known limits
@@ -51,11 +51,19 @@ Compared by eye with the original videos: cotton candy (63.6 s) and both pizza e
 
 - Unit tests: 18/18. The other beats (35 stills) and popcorn (build and 4 stills) were inspected: no breakage seen.
 - `clips` stage: tested locally with two shards, then on GitHub (run 51775395247): four clips, each 540x960, 150 frames, 5 s, AAC; no black or frozen parts. The final hair shape came after that run, so the clips were rendered again.
-- A later assembly no longer replaces an episode that is already published (not yet exercised on GitHub).
-- Not done: full render of this version. The published episode is the earlier version.
+- A later assembly no longer replaces an episode that is already published (confirmed by run 51822077531).
+- Full render: see the last section. `potato_chips.mp4` in the release is still the earlier version.
 
 ### Black apron in the first animatic of this version (run 51808708066)
 - Found by viewing it: the chef's apron was solid black in frames 812-824 and 839-875. All 1,800 frames were compared with a clean local render; no other frame was affected (1799-1800 are the intended cut to black).
 - Not reproduced locally (alone, in short runs, or in the same run from frame 601, with and without persistent data), so the cause inside Blender is not proven. The scene itself is fine.
 - Changed: Blender rebuilds the scene for every frame instead of keeping it in memory. Every render job also compares its frames with thumbnails from a second run of Blender, renders odd ones again, and removes any that stay wrong so that the recovery workflow repairs them.
 - Tested: the comparison finds exactly those 50 frames in the faulty video; 20/20 unit tests, including a frame that recovers and one that does not.
+
+### New animatic and full render (25 December 2026, branch `fix/black-frames`)
+- Animatic, run 51816542785: 1,800 frames, 60 s, AAC; no wrong black areas.
+- Full render, run 51822077531: 40 of 40 frame jobs succeeded, no repair needed, 3 h 46 min in total. Published as `potato_chips-run51822077531.mp4`; `potato_chips.mp4` is unchanged (same SHA-256 as the local copy).
+- File: 1080x1920, 30 fps, 1,800 frames, 60.0 s, H.264 and AAC, 61.6 MB; -14.2 LUFS, true peak -0.9 dBFS.
+- All 1,800 frames compared with the clean local render: only 1799-1800 differ (intended cut to black). No frozen part of 0.5 s or longer.
+- Viewed: one picture per second and ten larger stills. Not watched in real time; sound measured, not judged by ear.
+- Small leftovers: a caption covers "NOW 99% AIR" for about a second near 57 s; raised arms hide some faces in the crowd shot.

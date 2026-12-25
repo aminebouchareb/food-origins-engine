@@ -41,6 +41,20 @@ def expect(info, size, frames, fps):
         raise RuntimeError(f'Video check failed (got, expected): {wrong}, {info}')
 
 
+def thumbs(folder, ids, size=(72, 128)):
+    """{frame: small RGB picture as bytes}"""
+    out, n = {}, size[0] * size[1] * 3
+    for k in range(0, len(ids), 30):
+        part = ids[k:k + 30]
+        raw = subprocess.run([FF, '-v', 'error', '-f', 'image2pipe', '-c:v', 'png', '-i', '-', '-vf', f'scale={size[0]}:{size[1]}:flags=area',
+                              '-fps_mode', 'passthrough', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True,
+                             input=b''.join((folder / f'frame_{i:04d}.png').read_bytes() for i in part)).stdout
+        if len(raw) != n * len(part):
+            raise RuntimeError(f'Cannot read frames {fr.ranges(part)} in {folder}')
+        out.update({i: raw[j * n:(j + 1) * n] for j, i in enumerate(part)})
+    return out
+
+
 def grade(h, captions):
     """Highlight bloom, gentle vignette and grain-free sharpening; then subtitles on top."""
     s = max(3, round(h * .011))
@@ -98,8 +112,30 @@ def main():
         if not blend.exists():
             p.error('Run audio, then build, first.')
         t = time.time()
-        run([a.blender, '-b', blend, '--python-exit-code', '1', '--python', ROOT / 'engine' / 'render.py', '--', '--frames', frames, '--out', folder,
-             '--preset', preset, '--device', a.device, '--shard', a.shard, *extra])
+        ids = [i for i in fr.expand(frames) if i <= total]
+        k, n = map(int, a.shard.split('/'))
+        ids = [f for j, f in enumerate(ids) if j * n // len(ids) == k]
+        new = [i for i in ids if '--force' in extra or not (folder / f'frame_{i:04d}.png').is_file()]
+
+        def blender(which, preset, folder, *extra):
+            run([a.blender, '-b', blend, '--python-exit-code', '1', '--python', ROOT / 'engine' / 'render.py', '--', '--frames', fr.ranges(which),
+                 '--out', folder, '--preset', preset, '--device', a.device, *extra])
+
+        if new:
+            blender(new, preset, folder, *extra)
+        for attempt in range(3):                   # compare with thumbnails from a second run of Blender; render odd frames again
+            if not new:
+                break
+            blender(new, 'ref', o / 'ref_frames', '--force')
+            real, ref = thumbs(folder, new), thumbs(o / 'ref_frames', new)
+            new = [i for i in new if fr.gone_black(real[i], ref[i])]
+            print('LOOK', f'black areas differ in frames {fr.ranges(new)}' if new else 'ok', flush=True)
+            if new and attempt < 2:
+                blender(new, preset, folder, '--force')
+        for i in new:                              # never deliver them: a missing frame is repaired on another machine
+            (folder / f'frame_{i:04d}.png').unlink()
+        if new:
+            raise RuntimeError(f'Frames {fr.ranges(new)} came out with black areas three times and were removed')
         print(f'{preset} {frames} shard {a.shard}: {time.time() - t:.0f}s')
 
     if a.stage == 'check':

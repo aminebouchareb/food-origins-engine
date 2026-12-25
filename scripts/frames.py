@@ -66,6 +66,13 @@ def validate(folder, total, size):
     return dict(sorted(bad.items()))
 
 
+def gone_black(a, b, limit=.02):
+    """Do two equally small RGB thumbnails of one frame disagree about what is black? Catches surfaces that lose their shading."""
+    n = len(a) // 3
+    dark = lambda x, y: x < 25 and y > 90
+    return sum(1 for i in range(0, 3 * n, 3) for x, y in [(max(a[i:i + 3]), max(b[i:i + 3]))] if dark(x, y) or dark(y, x)) > limit * n
+
+
 def collect(source, folder, size):
     """Move frames from any sub-folders of source into one folder. A later folder (sorted by name) only replaces an invalid copy."""
     folder = Path(folder)

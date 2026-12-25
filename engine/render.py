@@ -5,7 +5,8 @@ import argparse, json, os, sys, time
 from pathlib import Path
 import bpy
 
-PRESETS = {  # width, height, samples, adaptive noise threshold
+PRESETS = {  # width, height, samples, adaptive noise threshold ('ref': thumbnails that scripts/pipeline.py compares the real frames with)
+    'ref': (72, 128, 4, .2),
     'check': (270, 480, 12, .12), 'draft': (360, 640, 24, .06), 'preview': (540, 960, 20, .08), 'final': (1080, 1920, 24, .06)}
 
 
@@ -50,7 +51,7 @@ def main():
     r.resolution_x, r.resolution_y, c.samples, c.adaptive_threshold = PRESETS[a.preset]
     c.samples = a.samples or c.samples
     r.resolution_percentage = 100
-    r.use_persistent_data = True
+    r.use_persistent_data = False                  # rebuild every frame: a long run once kept a cloth material black for dozens of frames
     c.use_adaptive_sampling, c.use_denoising, c.denoiser = True, True, 'OPENIMAGEDENOISE'
     c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces, c.transparent_max_bounces = 4, 2, 2, 3, 12
     c.caustics_reflective = c.caustics_refractive = False
@@ -65,7 +66,9 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
     i, n = map(int, a.shard.split('/'))
     todo = parse_frames(a.frames, sc.frame_end)
-    todo = [f for k, f in enumerate(todo) if k * n // len(todo) == i]      # contiguous chunk keeps persistent data warm
+    todo = [f for k, f in enumerate(todo) if k * n // len(todo) == i]      # contiguous chunk
+    if a.preset == 'ref':
+        todo.reverse()                             # another order than the real frames, so the same fault is unlikely in both
     done = []
     print(f'DEVICE {dev} preset={a.preset} frames={len(todo)}', flush=True)
     for f in todo:

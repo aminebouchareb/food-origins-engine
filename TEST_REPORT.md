@@ -53,3 +53,9 @@ Compared by eye with the original videos: cotton candy (63.6 s) and both pizza e
 - `clips` stage: tested locally with two shards, then on GitHub (run 51775395247): four clips, each 540x960, 150 frames, 5 s, AAC; no black or frozen parts. The final hair shape came after that run, so the clips were rendered again.
 - A later assembly no longer replaces an episode that is already published (not yet exercised on GitHub).
 - Not done: full render of this version. The published episode is the earlier version.
+
+### Black apron in the first animatic of this version (run 51808708066)
+- Found by viewing it: the chef's apron was solid black in frames 812-824 and 839-875. All 1,800 frames were compared with a clean local render; no other frame was affected (1799-1800 are the intended cut to black).
+- Not reproduced locally (alone, in short runs, or in the same run from frame 601, with and without persistent data), so the cause inside Blender is not proven. The scene itself is fine.
+- Changed: Blender rebuilds the scene for every frame instead of keeping it in memory. Every render job also compares its frames with thumbnails from a second run of Blender, renders odd ones again, and removes any that stay wrong so that the recovery workflow repairs them.
+- Tested: the comparison finds exactly those 50 frames in the faulty video; 20/20 unit tests, including a frame that recovers and one that does not.

@@ -107,6 +107,14 @@ def split(ids, n):
     return [ranges(ids[k * len(ids) // n:(k + 1) * len(ids) // n]) for k in range(n)]
 
 
+def windows(spec, duration):
+    """'0-5,28-33' -> [(0, 5), (28, 33)]: whole seconds, in order, inside the episode, not overlapping."""
+    out = [tuple(int(x) for x in w.split('-')) for w in spec.split(',')]
+    if any(len(w) != 2 or not 0 <= w[0] < w[1] <= duration for w in out) or any(a[1] > b[0] for a, b in zip(out, out[1:])):
+        raise ValueError(f'Bad time windows: {spec}')
+    return out
+
+
 def longest_run(ids):
     best = cur = []
     for i in sorted(ids):

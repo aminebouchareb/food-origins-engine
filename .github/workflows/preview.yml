@@ -1,13 +1,15 @@
 name: Food Origins render
 # Manual only. "draft" makes audio, .blend, four stills and optionally the 5 s preview.
 # "animatic" makes the whole episode at 270x480 with sound, on the Releases page, to judge motion and timing.
+# "clips" renders only the given time windows at 540x960 with sound and puts them on the Releases page (tag "review").
 # "full" renders the 1080x1920 episode on parallel CPU runners. It needs the word RENDER typed as approval and an animatic
 # of exactly this version of the engine and episode. recover.yml then checks, repairs, assembles and publishes.
 on:
   workflow_dispatch:
     inputs:
       episode: { description: Episode folder name, type: string, default: potato_chips }
-      mode: { description: What to make, type: choice, options: [draft, animatic, full], default: draft }
+      mode: { description: What to make, type: choice, options: [draft, clips, animatic, full], default: draft }
+      clips: { description: 'clips: time windows in seconds', type: string, default: '0-5,28-33,45-50,55-60' }
       preview: { description: 'draft: also render the 5 second preview', type: boolean, default: true }
       approve: { description: 'full: type RENDER to approve using many runner hours', type: string, default: '' }
 permissions:
@@ -15,6 +17,7 @@ permissions:
 env:
   EP: ${{ inputs.episode }}
   FO_DEVICE: cpu
+  CLIPS: ${{ inputs.clips }}
 jobs:
   scene:
     runs-on: ubuntu-24.04
@@ -77,6 +80,43 @@ jobs:
       - run: nproc && blender -b "output/$EP/draft/episode.blend" --python-exit-code 1 --python engine/render.py -- --frames ${{ matrix.frame }} --out timing --preset final --device cpu
       - uses: actions/upload-artifact@v4
         with: { name: 'timing-${{ matrix.frame }}', path: timing, retention-days: 14 }
+  clips_frames:
+    if: inputs.mode == 'clips'
+    needs: scene
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy: { matrix: { shard: [0,1,2,3,4,5,6,7,8,9,10,11] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: '~/.local/opt', key: blender-5.3.0 }
+      - run: bash scripts/setup_linux.sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v4
+        with: { name: scene, path: 'output/${{ inputs.episode }}/draft' }
+      - run: python3 scripts/pipeline.py clips --episode "$EP" --clips "$CLIPS" --shard ${{ matrix.shard }}/12
+      - uses: actions/upload-artifact@v4
+        with: { name: 'clips-${{ matrix.shard }}', path: 'output/${{ inputs.episode }}/draft/clip_frames', retention-days: 3, overwrite: true }
+  clips:
+    needs: clips_frames
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: '~/.local/opt', key: blender-5.3.0 }
+      - run: bash scripts/setup_linux.sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v4
+        with: { name: scene, path: 'output/${{ inputs.episode }}/draft' }
+      - uses: actions/download-artifact@v4
+        with: { pattern: clips-*, merge-multiple: true, path: 'output/${{ inputs.episode }}/draft/clip_frames' }
+      - run: python3 scripts/pipeline.py clips --episode "$EP" --clips "$CLIPS"
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=$(git rev-parse HEAD:engine "HEAD:episodes/$EP" | sha1sum | cut -c1-10)
+          mkdir out; for f in output/"$EP"/draft/clip_*.mp4; do cp "$f" "out/$EP-$V-$(basename "$f")"; done
+          gh release view review >/dev/null 2>&1 || gh release create review --prerelease --title "Review clips" --notes "Short clips for review. The finished episodes are in their own releases."
+          gh release upload review out/*.mp4 --clobber
   animatic_frames:
     if: inputs.mode == 'animatic'
     needs: scene

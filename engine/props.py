@@ -34,10 +34,10 @@ def fry_mesh(th=.10, ln=.42, seed=0, raw=False):
     rnd = random.Random(seed)
     bend, tw = rnd.uniform(-.011, .011), rnd.uniform(-.075, .075)
     seg, v, f, c = 9, [], [], []
-    b = th * .065
+    b = th * .10
     ring = [(-th / 2 + b, -th / 2), (th / 2 - b, -th / 2), (th / 2, -th / 2 + b), (th / 2, th / 2 - b), (th / 2 - b, th / 2), (-th / 2 + b, th / 2),
             (-th / 2, th / 2 - b), (-th / 2, -th / 2 + b)]
-    body, tip = ((.96, .88, .66), (.90, .77, .44)) if raw else ((.92, .63, .19), (.58, .29, .065))
+    body, tip = ((.96, .88, .66), (.90, .77, .44)) if raw else ((.96, .58, .085), (.66, .27, .030))
     for i in range(seg + 1):
         u = i / seg * 2 - 1
         k = .97 if abs(u) == 1 else 1. + .025 * math.sin(u * 7 + seed)
@@ -46,8 +46,8 @@ def fry_mesh(th=.10, ln=.42, seed=0, raw=False):
             w = 1 + .10 * noise.noise(Vector((x * 15 + seed, z * 15, u * 3)))
             xx, zz = x * k * w, z * k * w
             v.append((xx * math.cos(a) - zz * math.sin(a), u * ln / 2, xx * math.sin(a) + zz * math.cos(a) + bend * (1 - u * u)))
-            edge = .10 + .14 * (ring.index((x, z)) % 2) if not raw else .02
-            c.append(mix(body, tip, edge + max(0, abs(u) - .78) * 2.8 + .48 * noise.noise(Vector((x * 31, u * 8 + seed, z * 31)))))
+            edge = .04 + .16 * (ring.index((x, z)) % 2) if not raw else .02
+            c.append(mix(body, tip, edge + max(0, abs(u) - .70) * 3.2 + .48 * noise.noise(Vector((x * 31, u * 8 + seed, z * 31)))))
     for i in range(seg):
         for j in range(8):
             k = (j + 1) % 8
@@ -67,7 +67,7 @@ def disc_mesh(r=.16, th=.012, seed=0, kind='chip'):
     rnd = random.Random(seed * 7 + 1)
     A, B = (56, 14) if kind == 'hero' else (30, 8)
     chip = kind != 'raw'
-    curl = rnd.uniform(.9, 1.5) if chip else .06
+    curl = rnd.uniform(.9, 1.5) * (.45 if kind == 'hero' else 1) if chip else .06
     ph, asp = rnd.uniform(0, 6.28), rnd.uniform(.86, .98)
     v, f, c = [], [], []
     spots = [(rnd.uniform(-.8, .8), rnd.uniform(-.8, .8), rnd.uniform(.07, .17)) for _ in range(7)]
@@ -425,7 +425,7 @@ def bag(loc, parent=None, w=.62, h=.86, color=(.86, .055, .035), label='CRISPO',
     if label:
         text(name + ' label', label, w * .235, wh, (0, -t - .022, h * .24), root)
     if sub:
-        text(name + ' sub', sub, w * .10, wh, (0, -t - .012, -h * .345), root)
+        text(name + ' sub', sub, w * .10, wh, (0, -t - .012, -h * .405), root)
     if open_top:
-        lathe(name + ' lining', [(1, 0), (.84, -h * .06), (.62, -h * .25), (.55, -h * .5), (.48, -h * .8), (.0001, -h * .82)], mat('Foil inside', (.20, .21, .24), .42, .8), (0, 0, h / 2 - .003), root, 32, cap=False).scale = (w * .455, t * 1.32, 1)
+        lathe(name + ' lining', [(1, 0), (.84, -h * .06), (.62, -h * .25), (.55, -h * .5), (.48, -h * .8), (.0001, -h * .82)], mat('Foil inside', (.50, .52, .56), .50, .35), (0, 0, h / 2 - .003), root, 32, cap=False).scale = (w * .455, t * 1.32, 1)
     return root

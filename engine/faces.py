@@ -67,16 +67,16 @@ class Shape:
 EYES = {
     'neutral':  dict(brow=(.128, 0, .010)),
     'blink':    dict(closed=-1, brow=(.120, 0, .008)),
-    'happy':    dict(closed=1, brow=(.146, -.006, .018)),
+    'happy':    dict(closed=1, brow=(.136, -.006, .012)),
     'angry':    dict(lid=(.052, .34), brow=(.098, .040, .0), th=.026),
     'rage':     dict(lid=(.046, .46), brow=(.084, .056, .0), th=.032, w=.036),
     'narrow':   dict(lid=(.030, .16), low=.004, brow=(.082, .024, .0), th=.026),
-    'suspicious': dict(lid=(.034, .10), low=.010, brow=(.092, .014, .004), right=.052),
-    'confused': dict(brow=(.108, .012, .004), right=.056),
+    'suspicious': dict(lid=(.034, .10), low=.010, brow=(.092, .014, .004), right=.046),
+    'confused': dict(brow=(.108, .012, .004), right=.040),
     'worried':  dict(brow=(.132, -.034, .006), h=.056),
     'sad':      dict(lid=(.062, -.26), brow=(.118, -.036, .004)),
-    'wide':     dict(wide=(.052, .070, .017), brow=(.168, -.008, .020)),
-    'awe':      dict(wide=(.056, .076, .026), brow=(.174, -.016, .022), glint=True),
+    'wide':     dict(w=.038, h=.062, glint=1.35, brow=(.138, -.012, .012)),
+    'awe':      dict(w=.042, h=.066, glint=1.8, brow=(.142, -.018, .010)),
     'smug':     dict(lid=(.040, .08), brow=(.112, .016, .010), right=.034),
     'disgust':  dict(lid=(.036, .22), low=.0, brow=(.094, .030, .0), right=.030, th=.026),
     'deadpan':  dict(lid=(.046, .0), brow=(.104, .0, .0)),
@@ -109,13 +109,6 @@ def eyes(name, parent):
         if 'closed' in p:
             c = p['closed']
             s.line(cx - .040, cx + .040, lambda u, cx=cx: ez + c * (.016 - 16 * (u - cx) ** 2), .017, 0, 1)
-        elif 'wide' in p:
-            W, H, P = p['wide']
-            s.ellipse(cx, ez, W + .008, H + .008, 0, 1)
-            s.ellipse(cx, ez, W, H, 1, 2)
-            s.ellipse(cx, ez, P, P * 1.25, 0, 3)
-            if p.get('glint'):
-                s.ellipse(cx - .009, ez + .014, .008, .010, 1, 4)
         else:
             lid = low = None
             if 'lid' in p:
@@ -125,7 +118,8 @@ def eyes(name, parent):
                 low = lambda u: ez - .034 + p['low']
             s.ellipse(cx, ez, w, h, 0, 1, lid, low)
             gz = ez + (.018 if 'lid' not in p else .0)
-            s.ellipse(cx - .010, gz, .0075, .0100, 1, 2, lid)
+            g = p.get('glint', 1.)                 # surprise = bigger black ovals and highlight, never white eyeballs
+            s.ellipse(cx - .010 * g, gz + .012 * (g - 1), .0075 * g, .0100 * g, 1, 2, lid)
         bh, drop, arch = p['brow']
         if sd == -1:
             bh += p.get('right', 0)            # one raised brow

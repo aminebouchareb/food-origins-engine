@@ -74,16 +74,17 @@ class Actor:
         self.name, self.look = name, look
         self.o = origin
         L = look
-        skin = mat('Skin ' + L['skin'], SKIN[L['skin']], .5, coat=.12)
-        hair = mat('Hair ' + L.get('hair_color', 'black'), HAIR[L.get('hair_color', 'black')], .45)
+        classic = bool(L.get('classic_edges'))
+        skin = mat('Skin %s%s' % (L['skin'], ' matte' if classic else ''), SKIN[L['skin']], .62 if classic else .5, coat=0 if classic else .12, specular=.3 if classic else .5)
+        hair = mat('Hair ' + L.get('hair_color', 'black'), HAIR[L.get('hair_color', 'black')], .55, specular=.22)
         c = lambda k, d: mat(f"Cloth {L.get(k, d)}", tuple(L.get(k, d)), .8, kind='cloth')
         shirt, pants, sleeve = c('shirt', (.85, .84, .80)), c('pants', (.03, .03, .04)), c('sleeve', L.get('shirt', (.85, .84, .80)))
         shoe = mat('Shoe %s' % (L.get('shoe', (.035, .022, .018)),), tuple(L.get('shoe', (.035, .022, .018))), .3, coat=.3)
         self.root = empty(name, (0, 0, 0))
         self.hips = empty(name + ' hips', (0, 0, HIP), self.root)
         self.body = empty(name + ' body', (0, 0, .2), self.hips)          # torso bottom centre
-        edge = .008 if L.get('classic_edges') else .022
-        box(name + ' torso', (0, 0, .4), TORSO, shirt, self.body, .012 if L.get('classic_edges') else .03)
+        edge = .008 if classic else .022
+        box(name + ' torso', (0, 0, .4), TORSO, shirt, self.body, .012 if classic else .03)
         self.head = empty(name + ' head', (0, 0, 1.025), self.body)
         hp = [(round(a, 4), round(b, 4)) for a, b in rounded_profile(faces.R, .50, .105, 6)]
         lathe(name + ' headmesh', hp, skin, parent=self.head, seg=40, sharp=0)
@@ -203,15 +204,18 @@ class Actor:
         if style in ('block_slick', 'block_short'):
             # Reference silhouette: broad flat cap, straight side panels, restrained bevels.
             # No row of shiny cylindrical quiffs obscuring the face.
-            box(n + ' block hair crown', (0, .012, .235), (.51, .49, .13), m, h, .012)
-            box(n + ' block hair back', (0, .194, .065), (.47, .095, .25), m, h, .008)
+            # The fringe never drops below z=.172, the top of the highest eyebrow.
+            box(n + ' block hair crown', (0, .012, .233), (.515, .505, .09), m, h, .014)
+            box(n + ' block hair back', (0, .205, .06), (.525, .13, .28), m, h, .012)
             for s in (-1, 1):
-                box(n + ' block hair side', (s * .215, .015, .105), (.075, .39, .21), m, h, .008)
+                box(n + ' block hair side', (s * .235, .055, .10), (.055, .30, .22), m, h, .010)
             if style == 'block_slick':
-                box(n + ' side swept fringe', (-.060, -.208, .192), (.36, .095, .112), m, h, .010, rot=(0, 5, 0))
-                box(n + ' side part', (.184, -.196, .215), (.12, .10, .086), m, h, .009)
+                box(n + ' side swept fringe', (-.072, -.212, .215), (.37, .09, .086), m, h, .012)
+                box(n + ' side part', (.186, -.204, .228), (.14, .09, .062), m, h, .012)
+                box(n + ' swept top', (-.05, -.02, .284), (.40, .42, .04), m, h, .014)
             else:
-                box(n + ' short fringe', (0, -.206, .196), (.47, .083, .09), m, h, .008)
+                for i, (x, w) in enumerate(((-.172, .175), (.005, .18), (.180, .165))):
+                    box(n + ' short fringe', (x, -.210, .216 + .005 * (i % 2)), (w, .085, .086), m, h, .012)
             return
         # helmet shell cut away around the face: reads as chunky Roblox hair, never clips the head
         seg, prof = 48, [(a, z) for a, z in rounded_profile(faces.R + .016, .535, .12, 6)][1:]
@@ -244,10 +248,20 @@ class Actor:
                     v[k] = (v[k][0], v[k][1], line(math.tau * j / seg))
         o = link(n + ' hair', mesh(n + ' hair', v, f, m, sharp=50), parent=h)
         s = o.modifiers.new('Thickness', 'SOLIDIFY'); s.thickness, s.offset = .024, 0
-        if style in ('short', 'mop'):
+        if style == 'mop':                         # dark curls, as on the hoodie character of the candy reference
             rnd = random.Random(n)
-            for i in range(9 if style == 'mop' else 6):
-                a = -2.6 + i * (2.1 / (8 if style == 'mop' else 5))
+            for r, z, k in ((.245, .175, 15), (.205, .245, 12), (.115, .285, 7), (0, .30, 1)):
+                for i in range(k):
+                    a = math.tau * (i + .5 * (k % 2)) / k
+                    if r > .24 and math.sin(a) < -.2:
+                        z0 = z + .012 + rnd.uniform(-.006, .012)
+                    else:
+                        z0 = z + rnd.uniform(-.02, .02)
+                    ball(n + ' curl', (r * math.cos(a), r * math.sin(a), z0), (.062, .048, .044), m, h)
+        if style == 'short':
+            rnd = random.Random(n)
+            for i in range(6):
+                a = -2.6 + i * (2.1 / 5)
                 z = fringe + .055
                 box(n + ' tuft', (.215 * math.cos(a), .215 * math.sin(a), z + .05), (.105, .09, .15), m, h, .03,
                     rot=(rnd.uniform(-14, 6), rnd.uniform(-14, 14), math.degrees(a) + 90))
@@ -274,6 +288,8 @@ class Actor:
                 w = lambda u: .036 * (1 - (abs(u) / .088) ** 2) + .008
                 e = .088
             a, b = sorted((s * .003, s * e))
+            if self.look.get('flat_face'):
+                a, b = (-e, 0) if s < 0 else (0, e)        # halves meet: no skin-coloured seam
             sh.strip(a, b, lambda u: c(u) + w(u) / 2, lambda u: c(u) - w(u) / 2, 0, 9)
             o = sh.build(self.name + ' moustache', self.head)
             o.data.materials[0] = m

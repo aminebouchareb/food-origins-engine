@@ -1,6 +1,7 @@
 """Frame validation, gathering, repair lists and the ffprobe check, on tiny generated frames."""
 import math, shutil, struct, sys, tempfile, unittest, wave, zlib
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -48,6 +49,34 @@ class Frames(unittest.TestCase):
         self.frame(1, 'in/b').write_bytes(b'broken')
         self.assertEqual(len(fr.collect(self.d / 'in', self.d / 'frames', SIZE)), 2)
         self.assertEqual(fr.validate(self.d / 'frames', 2, SIZE), {})
+
+    def test_spots_surfaces_that_went_black(self):
+        good = bytes([200, 180, 140]) * 1000
+        self.assertFalse(fr.gone_black(good, bytes([190, 185, 150]) * 1000))
+        self.assertFalse(fr.gone_black(bytes(30) + good[30:], good))                       # 1 %: noise
+        self.assertTrue(fr.gone_black(bytes(150) + good[150:], good))                      # 5 %
+        self.assertTrue(fr.gone_black(good, bytes(150) + good[150:]))
+
+    def test_black_frames_are_rendered_again_or_removed(self):
+        """Fake Blender: frame 3 is black once, frame 5 always."""
+        good, black, calls = bytes([200, 180, 140]) * 1000, bytes(3000), {}
+
+        def run(cmd, **k):
+            ids, out = fr.expand(cmd[cmd.index('--frames') + 1]), Path(cmd[cmd.index('--out') + 1])
+            out.mkdir(parents=True, exist_ok=True)
+            for i in ids:
+                calls[out.name, i] = c = calls.get((out.name, i), 0) + 1
+                (out / f'frame_{i:04d}.png').write_bytes(black if out.name == 'frames' and (i == 5 or i == 3 and c == 1) else good)
+        thumbs = lambda folder, ids: {i: (folder / f'frame_{i:04d}.png').read_bytes() for i in ids}
+        ep = self.d / 'episodes' / 'x'; ep.mkdir(parents=True)
+        (ep / 'timeline.json').write_text('{"fps": 1, "duration": 6}')
+        (self.d / 'output/x/final').mkdir(parents=True); (self.d / 'output/x/final/episode.blend').touch()
+        argv = ['p', 'render', '--episode', 'x', '--quality', 'final', '--allow-full']
+        with mock.patch.multiple(pl, ROOT=self.d, run=run, thumbs=thumbs), mock.patch.object(sys, 'argv', argv):
+            with self.assertRaisesRegex(RuntimeError, 'Frames 5 '):
+                pl.main()
+        self.assertEqual({p.name[6:10] for p in (self.d / 'output/x/final/frames').iterdir()}, {'0001', '0002', '0003', '0004', '0006'})
+        self.assertEqual([calls['frames', i] for i in range(1, 7)], [1, 1, 2, 1, 3, 1])
 
     def test_repair_lists(self):
         self.assertEqual(fr.split([5, 6, 7, 20], 2), ['5-6', '7,20'])

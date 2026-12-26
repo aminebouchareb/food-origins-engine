@@ -86,3 +86,8 @@ Compared by eye with the original videos: cotton candy (63.6 s) and both pizza e
 Known limits: provisional Kokoro voices, weakest when shouting; rigid one-piece arms; the bitten chip covers part of the customer's face at 40 s; shots average 1.5 s against 2.3-2.9 s in the reference videos; the frozen city reference is another edit of the same episode.
 
 GitHub run 51939717788 (commit 10c88ed) succeeded. Published as `potato_chips_v2-animatic-58cb1c811e.mp4` in the `draft` release: 270x480, 1,800 frames, 60.0 s, H.264 and AAC, 7.5 MB; -14.9 LUFS, true peak -0.5 dBFS; black and the two measured silences as planned. Compared with the local render over all frames, and the seven least similar by eye: same picture, captions and mouths differ by a few frames because the voice engine times speech differently on Linux.
+
+### No music, no text (26 December 2026)
+- Owner's decision after the animatic: music, captions and the opening title removed; voices and sound effects kept. Writing on objects (year signs, TODAY, the chip bag) is part of the scene and stays. Full render approved with these changes.
+- Local animatic encoded again from the same frames: speech identical, 0 caption lines, one picture per second viewed; 26/26 unit tests; -15.3 LUFS, true peak -1.1 dBFS (limiter lowered by 1 dB, because crunches stand out more without music).
+- Without music there are completely silent gaps of 0.4-0.8 s outside the planned silences, for example at 20, 22, 33 and 35 s.

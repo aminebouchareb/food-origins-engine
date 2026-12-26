@@ -1,5 +1,5 @@
 # EPISODE - THE FORBIDDEN CRUNCH (potato_chips_v2)
-Approved screenplay, 60 s, 9:16, 30 fps. A fictionalised retelling of the disputed 1853 potato-chip legend: the picture says "so the legend goes". Replaces `potato_chips` creatively; that episode, its files and its releases stay untouched. Same engine and `SERIES_STYLE.md`; where the two differ, this file wins.
+Approved screenplay, 60 s, 9:16, 30 fps. A fictionalised retelling of the disputed 1853 potato-chip legend: the description of the post must say it is a legend, because the picture carries no text. Replaces `potato_chips` creatively; that episode, its files and its releases stay untouched. Same engine and `SERIES_STYLE.md`; where the two differ, this file wins.
 
 ## The question that carries the film
 "Whatever happens, don't let him eat with his fingers." - "Why?" The viewer must wait 36 s for the answer. Therefore:
@@ -19,6 +19,9 @@ Approved screenplay, 60 s, 9:16, 30 fps. A fictionalised retelling of the disput
 | 44-52 | Twist | release | everything turns gold |
 | 52-60 | Payoff | consequence | potato mountains, one colour per decade, purple living room; black at 59.6 |
 
+## Sound and text
+No music. Voices and sound effects only. No captions and no titles over the picture; only writing on objects in the scene remains.
+
 ## Cast
 G chef (toque, moustache; hurt, then dangerous, then afraid). C wealthy customer (top hat, monocle, red waistcoat). W waiter (red bow tie, always worried). D1-D7 diners. W2, W3 extra waiters. M modern character (yellow hoodie, headphones). N narrator. Voices are provisional synthetic speech at natural rate: `max_rate` 1.2 makes the audio stage fail if a line has to be rushed.
 
@@ -31,7 +34,7 @@ G chef (toque, moustache; hurt, then dangerous, then afraid). C wealthy customer
 01 Chef leans in close: "Whatever happens, don't let him eat with his fingers." Slow push, the waiter trembles.
 02 The warning ends on a glance at the covered plate. Waiter, tiny: "Why?"
 03 The chef's face fills the frame; firelight from below; he smiles. Suspense hit. Cut to black.
-04 Bright day, title "Twenty minutes earlier". An absurdly thick fry fills the frame, the wealthy customer behind it.
+04 Bright day, twenty minutes earlier. An absurdly thick fry fills the frame, the wealthy customer behind it.
 05 He inspects the fry and knocks on it: tok, tok. It sounds like furniture.
 06 Customer: "Is this a potato..." He turns it for the whole room.
 07 "...or a piece of furniture?" He plays to the audience and waits for the laugh.
@@ -51,7 +54,7 @@ G chef (toque, moustache; hurt, then dangerous, then afraid). C wealthy customer
 21 Waiter: "That's practically paper!" Behind him the chef only grins.
 22 Slices plunge into black oil; it erupts in bubbles.
 23 Golden light swells in the steam and hides what is happening in the pan.
-24 The chef tries something we cannot see. CRUNCH. The music stops; his eyes widen.
+24 The chef tries something we cannot see. CRUNCH. Everything stops; his eyes widen.
 25 Slow push through the steam into a dangerous smile. Chef: "Perfect."
 26 A silver lid drops over a glowing plate. CLANG. The glow dies; we never saw the dish.
 27 Back in the passage of the opening. A pat on the shoulder, a gulp, and the waiter walks.

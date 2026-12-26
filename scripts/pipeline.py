@@ -66,7 +66,7 @@ def grade(h, captions):
     return g + ',format=yuv420p'
 
 
-def static_gain(wav, target=-14., ceiling=-2.5):
+def static_gain(wav, target=-14., ceiling=-3.5):
     """One fixed gain for the whole mix. Dynamic loudness would lift the written silences back up."""
     r = subprocess.run([FF, '-hide_banner', '-nostats', '-i', str(wav), '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True, encoding='utf-8', check=True)
     i = float(r.stderr.rsplit('I:', 1)[1].split('LUFS')[0])

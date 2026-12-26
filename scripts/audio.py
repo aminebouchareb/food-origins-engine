@@ -136,7 +136,7 @@ Style: Legend,{font},{st.get('title_size', 56)},&H00FFFFFF,&H00FFFFFF,&H00000000
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     ev = []
-    for q in lines:
+    for q in lines if st.get('show', True) else []:      # captions: {"show": false} leaves the picture clean
         ws, groups, cur = q['words'], [], []
         for w in ws:
             cur.append(w)

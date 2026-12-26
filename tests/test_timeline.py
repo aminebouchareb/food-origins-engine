@@ -138,8 +138,10 @@ class ForbiddenCrunch(unittest.TestCase):
             if p['kind'] == 'chips':
                 self.assertIs(p.get('on'), False, n)
 
-    def test_legend_label_and_blackouts(self):
-        self.assertIn('legend', self.t['titles'][0][2].lower())
+    def test_no_music_no_text(self):              # the owner's decision: voices and sound effects only, clean picture
+        self.assertEqual((self.t['music'], self.t['titles'], self.t['captions']), ([], [], {'show': False}))
+
+    def test_blackouts(self):
         self.assertEqual([b for _, b in self.t['blackouts']], [4.0, 60.0])
 
 

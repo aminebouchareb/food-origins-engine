@@ -75,7 +75,7 @@
   {"start": 25.0, "end": 25.85, "speaker": "G", "text": "Perfect."},
   {"start": 36.3, "end": 37.15, "speaker": "W", "text": "Oh no...", "gain": 0.8},
   {"start": 44.05, "end": 44.95, "speaker": "C", "text": "EVERYBODY!", "say": "Everybody!", "gain": 1.25},
-  {"start": 45.1, "end": 46.25, "speaker": "C", "text": "PUT YOUR FORKS DOWN!", "say": "Put your forks down!", "gain": 1.25},
+  {"start": 45.0, "end": 46.3, "speaker": "C", "text": "PUT YOUR FORKS DOWN!", "say": "Put your forks down!", "gain": 1.25},
   {"start": 48.95, "end": 50.3, "speaker": "C", "text": "I WANT FIFTY MORE!", "say": "I want fifty more!", "gain": 1.25},
   {"start": 52.45, "end": 53.75, "speaker": "G", "text": "What have I created?"},
   {"start": 53.88, "end": 56.74, "speaker": "N", "text": "He tried to make a potato impossible to eat.", "speed": 1.1},

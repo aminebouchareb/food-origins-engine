@@ -69,11 +69,11 @@ Compared by eye with the original videos: cotton candy (63.6 s) and both pizza e
 - Small leftovers: a caption covers "NOW 99% AIR" for about a second near 57 s; raised arms hide some faces in the crowd shot.
 
 ## The Forbidden Crunch (`potato_chips_v2`, 26 December 2026, branch `episode/potato-chips-v2`)
-- Animatic, rendered locally: 270x480, 30 fps, 1,800 frames, 60.0 s, H.264 and AAC. Not yet made on GitHub. No full-resolution render was started.
+- Animatic, rendered locally: 270x480, 30 fps, 1,800 frames, 60.0 s, H.264 and AAC. GitHub run 51938394200 failed in the audio step: the Linux voice engine needed 1.23 times speed for "PUT YOUR FORKS DOWN!" (limit 1.2). The line now has 1.3 s and runs at 1.05. No full-resolution render was started.
 - Viewed: four pictures per second over the whole minute, six per second from 47.5 to 57.5 s. Not watched in real time; sound measured, not judged by ear.
 - Unit tests: 25/25, including word-for-word dialogue, cuts on whole frames, planned silences, and no chip visible before the reveal at 30.44 s.
 - Dialogue: 15 lines, none cut off, speaking rate at most 1.2 times the voice's normal speed.
-- Sound: -14.9 LUFS, true peak -0.9 dBFS. Silence after the crunch (40.95-43 s) and before the shout (43.5-44 s) is -91 dB.
+- Sound: -14.9 LUFS, true peak -0.8 dBFS. Silence after the crunch (40.95-43 s) and before the shout (43.5-44 s) is -91 dB.
 - Black only where intended (3.87-4.0 s, 59.6-60.0 s); no frozen part of 0.4 s or longer.
 
 | Found in the first animatic | Changed |

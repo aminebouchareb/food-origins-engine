@@ -66,11 +66,11 @@ def grade(h, captions):
     return g + ',format=yuv420p'
 
 
-def static_gain(wav, target=-14., ceiling=-1.5):
+def static_gain(wav, target=-14., ceiling=-2.5):
     """One fixed gain for the whole mix. Dynamic loudness would lift the written silences back up."""
     r = subprocess.run([FF, '-hide_banner', '-nostats', '-i', str(wav), '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True, encoding='utf-8', check=True)
     i = float(r.stderr.rsplit('I:', 1)[1].split('LUFS')[0])
-    return f'volume={target - i:.2f}dB,alimiter=limit={10 ** (ceiling / 20):.3f}:attack=2:release=60:level=false,aresample=48000'
+    return f'volume={target - i:.2f}dB,aresample=192000,alimiter=limit={10 ** (ceiling / 20):.3f}:attack=1:release=60:level=false,aresample=48000'   # oversampled: crunches peak between samples
 
 
 def encode(o, frames, out, fps, first, count, captions, crf, height, total, ep={}):
@@ -89,7 +89,7 @@ def encode(o, frames, out, fps, first, count, captions, crf, height, total, ep={
         vf += f",drawbox=color=black:t=fill:enable='gte(n,{count - 2})'"
     cmd = [FF, '-v', 'error', '-y', '-framerate', fps, '-start_number', first, '-i', frames.resolve() / 'frame_%04d.png']
     if (o / 'audio.wav').exists():
-        cmd += ['-ss', (first - 1) / fps, '-i', 'audio.wav', '-af', static_gain(o / 'audio.wav') if ep.get('loudness') == 'static' else 'loudnorm=I=-14:TP=-2:LRA=11,aresample=48000', '-c:a', 'aac', '-b:a', '192k']
+        cmd += ['-ss', (first - 1) / fps, '-i', 'audio.wav', '-af', static_gain(o / 'audio.wav') if ep.get('loudness') == 'static' else 'loudnorm=I=-14:TP=-2:LRA=11,aresample=48000', '-c:a', 'aac', '-b:a', '320k' if ep.get('loudness') == 'static' else '192k']   # crunches overshoot 0 dB at 192k
     cmd += ['-frames:v', count, '-t', count / fps, '-filter_complex', f'[0:v]{vf}[v]', '-map', '[v]']
     if (o / 'audio.wav').exists():
         cmd += ['-map', '1:a']

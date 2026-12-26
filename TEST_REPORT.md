@@ -67,3 +67,20 @@ Compared by eye with the original videos: cotton candy (63.6 s) and both pizza e
 - All 1,800 frames compared with the clean local render: only 1799-1800 differ (intended cut to black). No frozen part of 0.5 s or longer.
 - Viewed: one picture per second and ten larger stills. Not watched in real time; sound measured, not judged by ear.
 - Small leftovers: a caption covers "NOW 99% AIR" for about a second near 57 s; raised arms hide some faces in the crowd shot.
+
+## The Forbidden Crunch (`potato_chips_v2`, 26 December 2026, branch `episode/potato-chips-v2`)
+- Animatic, rendered locally: 270x480, 30 fps, 1,800 frames, 60.0 s, H.264 and AAC. Not yet made on GitHub. No full-resolution render was started.
+- Viewed: four pictures per second over the whole minute, six per second from 47.5 to 57.5 s. Not watched in real time; sound measured, not judged by ear.
+- Unit tests: 25/25, including word-for-word dialogue, cuts on whole frames, planned silences, and no chip visible before the reveal at 30.44 s.
+- Dialogue: 15 lines, none cut off, speaking rate at most 1.2 times the voice's normal speed.
+- Sound: -14.9 LUFS, true peak -0.9 dBFS. Silence after the crunch (40.95-43 s) and before the shout (43.5-44 s) is -91 dB.
+- Black only where intended (3.87-4.0 s, 59.6-60.0 s); no frozen part of 0.4 s or longer.
+
+| Found in the first animatic | Changed |
+|---|---|
+| Arms, chips and paper covered the customer's face on "I WANT FIFTY MORE!" | crowd, chips and paper moved off his face |
+| Chef looked angry after "What have I created?" | worried, then wide-eyed |
+| Tunnel ended on half a second of blank white | flight ends under the TODAY sign |
+| True peak +3.8 dBFS on the crunches | oversampled limiter, AAC at 320 kbit/s (static-loudness episodes only) |
+
+Known limits: provisional Kokoro voices, weakest when shouting; rigid one-piece arms; the bitten chip covers part of the customer's face at 40 s; shots average 1.5 s against 2.3-2.9 s in the reference videos; the frozen city reference is another edit of the same episode.

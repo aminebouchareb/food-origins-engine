@@ -268,4 +268,135 @@ def store(o, **k):
     return {'root': r, 'lights': L}
 
 
-SETS = dict(tavern=tavern, kitchen=kitchen, store=store)
+def passage(o, **k):
+    """Dim service passage between kitchen and dining room. Actors face -Y with the glowing kitchen behind them."""
+    r = empty('SET passage', (*o, 0))
+    X, Y0, Y1, H = 1.75, -4.2, 3.2, 3.3
+    wood = mat('Passage timber', (.10, .045, .030), .45, kind='wood', coat=.2)
+    bk = lambda ax: mat('Passage brick ' + ax, (.13, .16, .24), .8, kind='brick', axis=ax, color2=(.08, .11, .18), grout=(.05, .06, .09))
+    box('floor', (0, (Y0 + Y1) / 2, -.05), (2 * X + .4, Y1 - Y0 + .4, .1), mat('Passage boards', (.17, .10, .075), .30, kind='planks', axis='yx', size=(1.7, .25), color2=(.10, .06, .05), coat=.3), r, 0)
+    _walls(r, -X, X, Y0, Y1, H, bk('xz'), bk('yz'), door=(-.95, .95, 2.65))
+    _doorframe(r, -.95, .95, Y1, 2.65, wood)
+    box('ceiling', (0, (Y0 + Y1) / 2, H + .05), (2 * X, Y1 - Y0, .1), wood, r, 0)
+    for y in (-2.4, -.6, 1.2):
+        box('beam', (0, y, H - .12), (2 * X, .24, .26), wood, r, .03)
+    # burning kitchen beyond the door: pure colour and silhouettes, no detail competing with the faces
+    box('glow wall', (0, Y1 + 2.2, 1.6), (4.4, .1, 3.6), mat('Kitchen glow', (1, .33, .06), kind='emit', power=1.5), r, 0)
+    box('glow floor', (0, Y1 + 1.1, -.045), (4.4, 2.2, .1), wood, r, 0)
+    iron = mat('Cast iron', (.030, .030, .034), .42, .7)
+    tube('glow rack', [(-.9, Y1 + 1.4, 2.35), (0, Y1 + 1.4, 2.35), (.9, Y1 + 1.4, 2.35)], .02, iron, parent=r)
+    for i, x in enumerate((-.62, -.2, .25, .66)):
+        cyl('glow pan', (x, Y1 + 1.4, 1.98 - .05 * (i % 2)), .17 + .03 * (i % 2), .04, iron, r, rot=(90, 0, 0))
+        box('glow handle', (x, Y1 + 1.4, 2.22), (.03, .02, .22), iron, r, 0)
+    br = mat('Brass', (.83, .52, .16), .25, 1.)
+    for sx in (-1, 1):
+        box('rail', (sx * (X - .05), (Y0 + Y1) / 2, 1.05), (.10, Y1 - Y0, .10), wood, r, .02)
+        for y in (-1.7, .5):
+            box('lamp arm', (sx * (X - .10), y, 1.98), (.20, .04, .04), br, r, .01)
+            cyl('lamp cap', (sx * (X - .24), y, 2.28), .09, .03, br, r)
+            cyl('lamp', (sx * (X - .24), y, 2.12), .062, .24, mat('Lamp amber', (1, .50, .13), kind='emit', power=5.), r, .02)
+    L = {'key': light('passage key', 'AREA', (o[0] - 1.2, o[1] - 2.6, 2.7), 60, (.62, .78, 1), .9, (o[0], o[1], 1.5)),
+         'fill': light('passage fill', 'AREA', (o[0] + 1.3, o[1] - 2.8, 1.2), 16, (.38, .55, 1), 1.6, (o[0], o[1], 1.4)),
+         'rim': light('passage rim', 'AREA', (o[0], o[1] + 2.7, 2.3), 120, (1, .42, .10), 1.2, (o[0], o[1], 1.5)),
+         'under': light('passage under', 'AREA', (o[0] - .2, o[1] - 1.1, .7), 0, (1, .36, .08), .4, (o[0] - .5, o[1] + .3, 1.8))}
+    return {'root': r, 'lights': L}
+
+
+ERAS = [  # year, start, end, wall, wall accent, floor, light
+    ('1895', 0, 5, (.36, .17, .06), (.62, .36, .13), (.30, .15, .06), (1, .72, .40)),
+    ('1926', 5, 11, (.16, .035, .02), (.50, .12, .03), (.07, .055, .05), (1, .42, .14)),
+    ('1954', 11, 16, (.10, .55, .50), (.95, .36, .42), (.86, .84, .78), (1, .95, .88)),
+    ('1985', 16, 21, (.07, .015, .20), (.95, .04, .50), (.035, .02, .09), (.85, .30, 1)),
+    ('TODAY', 21, 28, (.70, .82, .92), (.95, .12, .05), (.86, .90, .94), (1, 1, 1))]
+
+
+def eras(o, **k):
+    """Tunnel through decades of chips along +Y: the camera flies down the middle, under one year arch per zone."""
+    r = empty('SET eras', (*o, 0))
+    X, H, L = 1.75, 3.6, {}
+    rnd = random.Random(31)
+    wood, metal = mat('Era wood', (.34, .15, .05), .5, kind='wood'), mat('Era steel', (.34, .33, .34), .3, .8)
+    glass, white = mat('Jar glass', (.75, .82, .80), .1, coat=1., specular=.8), mat('Era white', (.90, .90, .88), .4)
+    chips = lambda at, n, rr, h, sd: P.chips(at, r, n, rr, .13, h, sd, 'Era chips')
+    for yr, a, b, wall, acc, flr, lamp in ERAS:
+        m, ac, w = mat('Era wall ' + yr, wall, .6), mat('Era accent ' + yr, acc, .4), b - a
+        neon = yr == '1985'
+        box('floor', (0, (a + b) / 2, -.05), (2 * X + 1, w, .1), mat('Era floor ' + yr, flr, .12, kind='tiles', axis='xy', size=(.7, .7), color2=tuple(c * (.35 if yr in ('1954', '1985') else .8) for c in flr), coat=.5), r, 0)
+        box('ceiling', (0, (a + b) / 2, H + .05), (2 * X + 1, w, .1), m, r, 0)
+        for s in (-1, 1):
+            box('wall', (s * (X + .35), (a + b) / 2, H / 2), (.2, w, H), m, r, 0)
+            for z in (.75, 1.45, 2.15):
+                box('shelf', (s * (X + .02), (a + b) / 2, z - .03), (.55, w - .3, .05), wood if yr == '1895' else metal if not neon else mat('Neon cyan', (.05, .85, 1), kind='emit', power=2.5), r, .008)
+        # arch with the year: big, high contrast, passes overhead
+        arch = mat('Neon pink', (1, .05, .55), kind='emit', power=4.) if neon else ac
+        for s in (-1, 1):
+            box('arch leg', (s * (X - .06), a + .1, 1.35), (.22, .22, 2.7), arch, r, .03)
+        box('arch', (0, a + .1, 2.86), (2 * X + .1, .24, .74), arch, r, .05)
+        text('year ' + yr, yr, .66 if len(yr) < 5 else .54, mat('Year ' + yr, (.05, .85, 1) if neon else (1, .95, .84), kind='emit', power=3. if neon else 1.3), (0, a - .04, 2.86), r, extrude=.02)
+        for k_, y in enumerate([a + 1.0 + i * .62 for i in range(int((w - 1.2) / .62) + 1)]):
+            for s in (-1, 1):
+                for lv, z in enumerate((.75, 1.45, 2.15)):
+                    at, i = (s * (X - .02), y, z), k_ + lv + (s > 0)
+                    if yr == '1895':
+                        if i % 3 == 0:
+                            lathe('sack', [(.0001, 0), (.15, .01), (.19, .16), (.15, .32), (.17, .40), (.0001, .38)], mat('Kraft paper', (.62, .40, .19), .9), at, r, 14)
+                            text('stamp', 'CHIPS', .11, mat('Ink brown', (.12, .04, .02), .8), (at[0] - s * .20, y, z + .18), r, (90, 0, -s * 90))
+                        else:
+                            cyl('jar', (at[0], y, z + .19), .17, .36, mat('Jar of chips', (.90, .50, .08), .15, coat=1., kind='wood', stretch=(14, 14, 14), color2=(.62, .25, .03)), r, .04, 18)
+                            cyl('jar lid', (at[0], y, z + .40), .15, .06, mat('Brass', (.83, .52, .16), .25, 1.), r, .01, 18)
+                    elif yr == '1926':
+                        if lv:
+                            box('wax bag', (at[0], y, z + .22), (.22, .32, .42), mat('Wax paper', (.86, .74, .52), .35, coat=.3), r, .05)
+                            box('wax band', (at[0], y, z + .22), (.23, .33, .13), ac, r, .03)
+                    elif yr == '1954':
+                        cyl('tin', (at[0], y, z + .24), .20, .46, [ac, mat('Tin yellow', (1, .74, .12), .25, coat=.8), mat('Tin teal', (.03, .34, .38), .25, coat=.8)][i % 3], r, .02, 22)
+                        cyl('tin band', (at[0], y, z + .24), .204, .16, white, r, .004, 22)
+                    else:
+                        cs = [(1., .08, .42), (.05, .75, .95), (1., .80, .05), (.55, .12, .95)] if neon else [(.86, .055, .035), (.03, .22, .70), (1., .62, .03), (.06, .50, .14), (.50, .06, .55), (.95, .28, .03)]
+                        nm = ['ZAP!', 'RADICAL', 'TURBO', 'WAVY'] if neon else ['CRISPO', 'PUFFS', 'ZING', 'CRUNCHO', 'SPUDZ', 'TATTY']
+                        g = P.bag((at[0], y, z + .30), r, .42, .54, cs[i % len(cs)], nm[i % len(nm)], '', .09, 'Era bag', emblem=True, detail=False)
+                        g.rotation_euler = (0, 0, D(s * 90 + rnd.uniform(-8, 8)))
+        if yr == '1926':                           # factory: belts of chips and overhead pipes
+            for s in (-1, 1):
+                box('belt', (s * 1.18, (a + b) / 2 + .2, .55), (.55, w - .8, .08), mat('Belt', (.035, .03, .03), .6), r, .02)
+                for y in [a + .9 + i * .8 for i in range(6)]:
+                    cyl('roller', (s * 1.18, y, .46), .07, .6, metal, r, .01, 14, (0, 90, 0))
+                    chips((s * 1.18, y, .60), 9, .20, .12, int(y * 7) + s)
+                tube('pipe', [(s * .9, a, 3.2), (s * .9, (a + b) / 2, 3.3), (s * .9, b, 3.2)], .09, mat('Copper', (.86, .36, .15), .25, 1.), parent=r)
+        L[yr] = light('eras ' + yr, 'AREA', (o[0], o[1] + (a + b) / 2, H - .1), dict(zip(('1895', '1926', '1954', '1985', 'TODAY'), (150, 170, 150, 130, 220)))[yr], lamp, 2.2, (o[0], o[1] + (a + b) / 2, 0), size_y=w * .8)
+    box('end flash', (0, 28.1, H / 2), (2 * X + 1, .1, H), mat('End flash', (1, .97, .90), kind='emit', power=3.), r, 0)
+    return {'root': r, 'lights': L}
+
+
+def lounge(o, **k):
+    """Modern living room at night. Sofa at y=1, seat top .42: use an actor with seat .62 at (0, .95)."""
+    r = empty('SET lounge', (*o, 0))
+    X, Y0, Y1, H = 3.0, -4.6, 2.6, 3.3
+    box('floor', (0, (Y0 + Y1) / 2, -.05), (2 * X, Y1 - Y0, .1), mat('Lounge floor', (.42, .24, .13), .3, kind='planks', axis='xy', size=(1.9, .24), coat=.25), r, 0)
+    _walls(r, -X, X, Y0, Y1, H, mat('Lounge wall', (.10, .20, .42), .7), mat('Lounge side', (.085, .17, .36), .7))
+    box('ceiling', (0, (Y0 + Y1) / 2, H + .05), (2 * X, Y1 - Y0, .1), mat('Lounge ceiling', (.30, .34, .46), .9), r, 0)
+    sofa, cush = mat('Sofa', (.90, .22, .10), .85, kind='cloth', scale=50.), mat('Cushion', (1, .62, .10), .85, kind='cloth', scale=50.)
+    box('sofa base', (0, 1.0, .20), (2.5, 1.05, .40), sofa, r, .06)
+    for s in (-1, 1):
+        box('sofa seat', (s * .56, .92, .36), (1.10, 1.0, .14), sofa, r, .05)
+        box('sofa back', (s * .56, 1.42, .82), (1.10, .30, .80), sofa, r, .09)
+        box('sofa arm', (s * 1.32, 1.0, .42), (.28, 1.12, .66), sofa, r, .09)
+    box('cushion', (.92, 1.08, .66), (.46, .18, .44), cush, r, .08, (-14, 8, -14))
+    box('rug', (0, -.2, .01), (3.4, 2.4, .02), mat('Lounge rug', (.86, .82, .76), .95, kind='cloth', scale=30.), r, 0)
+    window(r, (-1.65, Y1 - .02, 1.95), 1.3, 1.5, 0, (.05, .07, .24), .8, curtain=None, frame=(.80, .82, .86))
+    rnd = random.Random(12)
+    for i in range(16):                            # city lights
+        box('city', (-1.65 + rnd.uniform(-.55, .55), Y1 - .05, 1.35 + rnd.uniform(0, .85) * rnd.random()), (.05, .01, .07), mat('City light', (1, .70, .28), kind='emit', power=3.), r, 0)
+    box('poster', (1.35, Y1 - .04, 2.05), (1.0, .05, 1.1), mat('Poster', (1, .74, .06), .5), r, .02)
+    P.one('hero_chip', (1.35, Y1 - .10, 2.12), r, (84, 0, 8), 1.15)
+    text('poster text', 'CHIPS', .22, mat('Sign red', (.78, .04, .03), .4), (1.35, Y1 - .09, 1.66), r)
+    cyl('lamp pole', (2.25, 1.6, .85), .03, 1.7, mat('Era steel', (.34, .33, .34), .3, .8), r)
+    lathe('lamp shade', [(.34, 0), (.22, .42)], mat('Lamp shade', (1, .72, .36), kind='emit', power=2.2), (2.25, 1.6, 1.62), r, 28, cap=False)
+    L = {'key': light('lounge key', 'AREA', (o[0] - 1.5, o[1] - 2.2, 2.7), 105, (1, .86, .70), 1.2, (o[0], o[1] + .8, 1.2)),
+         'tv': light('lounge tv', 'AREA', (o[0] + .5, o[1] - 2.6, 1.0), 60, (.35, .62, 1), 1.5, (o[0], o[1] + .8, 1.2), size_y=.9),
+         'lamp': light('lounge lamp', 'POINT', (o[0] + 2.1, o[1] + 1.2, 1.9), 34, (1, .62, .28), .25),
+         'rim': light('lounge rim', 'AREA', (o[0] - 1.7, o[1] + 2.2, 2.7), 70, (.62, .40, 1), .8, (o[0], o[1] + .8, 1.5))}
+    return {'root': r, 'lights': L}
+
+
+SETS = dict(tavern=tavern, kitchen=kitchen, store=store, passage=passage, eras=eras, lounge=lounge)

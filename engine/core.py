@@ -142,6 +142,8 @@ def mat(name, color=(.8, .8, .8), rough=.55, metal=0., kind='plain', **k):
         bump(n.outputs[0], k.get('bump', .35), .004)
         I['Subsurface Weight'].default_value = k.get('sss', 0.)
         I['Subsurface Radius'].default_value = (.03, .015, .006)
+        if k.get('alpha'):
+            I['Alpha'].default_value = k['alpha']
         if k.get('glow'):
             L.new(a.outputs[0], I['Emission Color'])
             I['Emission Strength'].default_value = k['glow']

@@ -1,5 +1,5 @@
 # Food Origins Cloud — cinematic episode engine
-Blender + Python + FFmpeg engine for 60 s, 9:16, classic-blocky animated food-origin stories. No Roblox Studio, manual animation, paid service or proprietary add-on. Visual rules: `SERIES_STYLE.md`. Pilot: `episodes/potato_chips/SPEC.md`. What has and has not been verified: `TEST_REPORT.md`.
+Blender + Python + FFmpeg engine for 60 s, 9:16, classic-blocky animated food-origin stories. No Roblox Studio, manual animation, paid service or proprietary add-on. Visual rules: `SERIES_STYLE.md`. Pilot: `episodes/potato_chips/SPEC.md`. New direction, story first: `episodes/potato_chips_v2/SPEC.md` (The Forbidden Crunch). What has and has not been verified: `TEST_REPORT.md`.
 
 ## Pipeline
 ```sh

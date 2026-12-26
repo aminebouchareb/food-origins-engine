@@ -17,7 +17,7 @@ def fcurves(action):
 
 def style_keys():
     """Authored motion eases in and out; particle motion stays linear."""
-    particle = {o.name for o in bpy.data.objects if o.name.split('.')[0] in ('steam', 'mote', 'bubble', 'salt', 'drop', 'burst', 'crumb', 'wipe')}
+    particle = {o.name for o in bpy.data.objects if o.name.split('.')[0] in ('steam', 'mote', 'bubble', 'salt', 'drop', 'burst', 'crumb', 'wipe', 'fling')}
     users = {o.animation_data.action.name for o in bpy.data.objects if o.name in particle and o.animation_data and o.animation_data.action}
     n = 0
     for a in bpy.data.actions:

@@ -1,5 +1,5 @@
 # Food Origins cloud production — agent instructions
-Read SERIES_STYLE.md and episodes/potato_chips/SPEC.md before edits. The supplied reference observations are the visual authority; audio remains unverified. Keep classic blocky characters and cinematic lighting. This is original Blender animation, not Roblox Studio output.
+Read SERIES_STYLE.md and the SPEC.md of the episode you work on before edits; `potato_chips_v2` shows the current storytelling standard (mystery hook, colour per act, tested silences and reveal). The supplied reference observations are the visual authority; audio remains unverified. Keep classic blocky characters and cinematic lighting. This is original Blender animation, not Roblox Studio output.
 
 ## Goal and acceptance
 Deliver an editable .blend and an original 60s vertical potato-chip pilot, then extract genuinely reusable rigs, set/prop builders, camera, animation and audio systems for subsequent episodes. The engine is data-driven: change episodes/<id>/scene.json and timeline.json first, engine modules only for new capabilities. Keep all 60 timeline beats. TEST_REPORT.md lists what is verified and what is still open. Reuse working components. Do not copy reference footage as background. Distinguish provisional synthetic speech/SFX from final authorized audio and music.

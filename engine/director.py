@@ -2,7 +2,7 @@
 import math, random
 import bpy
 from mathutils import Vector
-from .core import Ctx, D, track, Switch, empty, link, frame, bake_tracks, text, mat, cyl
+from .core import Ctx, D, track, Switch, empty, link, frame, bake_tracks, light
 from .characters import Actor
 from . import props as P, fx, sets
 
@@ -34,6 +34,33 @@ class Prop:
         rx = [b if b is not None else r for b, r in zip(base, self.rot.rest)]
         self.rot.to(t, d * .4, (rx[0] + tilt, rx[1] - tilt * .7, None)); self.rot.to(t + d * .4, d * .6, (rx[0], rx[1], None))
 
+    def arc(self, t, x, y, z, h=.6, d=.6, turns=0.):
+        """Ballistic throw to a point, peaking h above the higher end. Keyed every frame so gravity reads as gravity."""
+        a, b = self._at(), (x, y, z)
+        top = max(a[2], z) + h
+        up, dn = math.sqrt(max(1e-6, top - a[2])), math.sqrt(max(1e-6, top - z))
+        n, r0 = max(2, round(d * Ctx.fps)), self._rot()
+        for i in range(n):
+            k = (i + 1) / n
+            q = k * (up + dn) - up
+            self.loc.to(t + i / Ctx.fps, 1 / Ctx.fps, (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, top - q * q))
+        if turns:
+            self.rot.to(t, d, (r0[0] + 360 * turns, r0[1] + 90 * turns, r0[2]))
+
+    def _rot(self):
+        r = list(self.rot.rest)
+        for _, _, tg, _ in self.rot.ev:
+            r = [a if b is None else b for a, b in zip(r, tg)]
+        return r
+
+    def rattle(self, t, t1, amp=1.6, rate=14):
+        """Small nervous tilt around the current rotation."""
+        r = self._rot()
+        for i in range(int((t1 - t) * rate)):
+            s = 1 if i % 2 else -1
+            self.rot.to(t + i / rate, 1 / rate, (r[0] + amp * s, r[1] - amp * s * .7, r[2]))
+        self.rot.to(t1, .06, r)
+
     def _at(self):
         """Latest authored position (hops return here, not to the build position)."""
         p = list(self.loc.rest)
@@ -59,7 +86,8 @@ class Prop:
 BUILD = {
     'fries': P.fries, 'chips': P.chips, 'slices': P.slices, 'potatoes': P.potatoes, 'popcorn': P.popcorn, 'cookies': P.cookies, 'drink': P.drink,
     'plate': P.plate, 'cutlery': P.cutlery, 'candle': P.candle, 'basket': P.basket, 'knife': P.knife, 'pan': P.pan, 'spider': P.spider,
-    'saltbowl': P.saltbowl, 'tablecloth': P.tablecloth, 'chair': P.chair, 'table': P.table, 'board': P.board, 'slips': P.slips, 'bag': P.bag, 'group': None, 'one': None,
+    'saltbowl': P.saltbowl, 'tablecloth': P.tablecloth, 'chair': P.chair, 'table': P.table, 'board': P.board, 'slips': P.slips, 'bag': P.bag,
+    'cloche': P.cloche, 'fork': P.fork, 'door': P.door, 'mountain': P.mountain, 'cog': P.cog, 'group': None, 'one': None,
 }
 
 
@@ -73,7 +101,15 @@ class Director:
         s = self.s
         for i, (n, d) in enumerate(s['sets'].items()):
             o = tuple(d.get('origin', (i * 40, 0)))
+            before = set(Ctx.mats)
             self.sets[n] = dict(sets.SETS[d['type']](o), origin=o)
+            self.sets[n]['sky'] = _Glow(n, [m for k, m in Ctx.mats.items() if k not in before and k.startswith(('Sky', 'Shaft'))])
+        for n, d in s.get('lights', {}).items():       # episode-specific lamps: 'set.name'
+            st, ln = n.split('.')
+            o = self.sets[st]['origin']
+            w = lambda p: (p[0] + o[0], p[1] + o[1], p[2])
+            self.sets[st]['lights'][ln] = light(f'{st} {ln}', d.get('type', 'AREA'), w(d['at']), d.get('power', 0), tuple(d.get('color', (1, 1, 1))),
+                                                d.get('size', .8), w(d['to']) if 'to' in d else None, spot=d.get('spot', 60))
         looks = s.get('looks', {})
         for n, d in s['cast'].items():
             look = dict(looks.get(d.get('look'), {}), **d.get('wear', {}))
@@ -139,8 +175,15 @@ class Director:
             for i, m in enumerate(self.groups[who[1:]]):
                 self._event([t + i * lag, m, verb, *args, dict(kw)])
             return
+        if '+' in who:                                 # 'plate+chips+lid': the same verb for each
+            for w in who.split('+'):
+                self._event([t, w, verb, *args, dict(kw)])
+            return
         if who.startswith('light:'):
             st, ln = who[6:].split('.')
+            if ln == 'sky':                            # daylight: level multiplies the windows and light shafts
+                track(self.sets[st]['sky'], 'level', (1.,)).to(t, args[1] if len(args) > 1 else .4, (args[0],))
+                return
             L = self.sets[st]['lights'][ln]
             if verb == 'power':
                 track(L.data, 'energy', (L.data.energy,)).to(t, args[1] if len(args) > 1 else .4, (args[0],))
@@ -213,6 +256,30 @@ class Director:
                 for sh in self.s['shots']:
                     sw.set(sh['t'][0], sh['set'] == n)
                 sw.bake()
+
+
+class _Glow:
+    """One animatable level for every glowing window material of a set."""
+
+    def __init__(self, name, mats):
+        self.name, self.s = f'Sky level {name}', []
+        for m in mats:
+            for n in m.node_tree.nodes:
+                k = n.inputs['Emission Strength'] if n.type == 'BSDF_PRINCIPLED' else n.inputs[1] if n.type == 'MATH' else None
+                if k:
+                    self.s.append((k, k.default_value))
+
+    @property
+    def level(self): return 1.
+
+    @level.setter
+    def level(self, v):
+        for k, base in self.s:
+            k.default_value = base * v
+
+    def keyframe_insert(self, path, frame):
+        for k, _ in self.s:
+            k.keyframe_insert('default_value', frame=frame)
 
 
 class _Dof:

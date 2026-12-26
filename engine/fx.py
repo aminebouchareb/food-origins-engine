@@ -146,4 +146,30 @@ def wipe(at, t0, t1, n=70, seed=7, size=.5):
         life(o, a, t1)
 
 
-FX = dict(steam=steam, bubbles=bubbles, motes=motes, burst=burst, salt=salt, drips=drips, wipe=wipe)
+def fling(what, at, t0, t1, n=20, spread=1.2, up=2.2, out=1.0, d=1.1, grav=3.6, size=1., fall=False, seed=8, to=None):
+    """Whole objects thrown through the scene: order slips, chips, potatoes, forks. fall=True rains them from above."""
+    from . import props as P
+    rnd = random.Random(seed)
+    for i in range(n):
+        a = t0 + (t1 - t0) * i / n
+        s = size * rnd.uniform(.8, 1.2)
+        if what == 'slip':
+            o = box('fling', (0, 0, 0), (.20, .004, .28), mat('Paper', (.93, .90, .80), .8), bevel=0)
+        else:
+            me = {'chip': lambda: P.disc_mesh(.17, .010, i % 5, 'chip'), 'slice': lambda: P.disc_mesh(.13, .011, i % 4, 'raw'), 'potato': lambda: P.potato_mesh(i % 5)}[what]()
+            o = link('fling', me)
+        g = rnd.uniform(0, 6.283)
+        x, y = at[0] + (rnd.uniform(-1, 1) * spread if fall else rnd.uniform(-.1, .1)), at[1] + (rnd.uniform(-1, 1) * spread * .5 if fall else 0)
+        vx, vy = (0, 0) if fall else (math.cos(g) * out * rnd.uniform(.4, 1.1), math.sin(g) * out * .7 * rnd.uniform(.4, 1.1))
+        if to:
+            vx, vy = (to[0] - at[0]) / d + vx * .3, (to[1] - at[1]) / d + vy * .3
+        vz = 0 if fall else up * rnd.uniform(.75, 1.15)
+        r0, w = [rnd.uniform(0, 6) for _ in range(3)], [rnd.uniform(-7, 7) for _ in range(3)]
+        m = max(4, round(d * 10))
+        for k in range(m + 1):
+            q = d * k / m
+            key(o, a + q, (x + vx * q, y + vy * q, at[2] + vz * q - grav * q * q / 2), s, rot=[u + v * q for u, v in zip(r0, w)])
+        life(o, a, a + d)
+
+
+FX = dict(fling=fling, steam=steam, bubbles=bubbles, motes=motes, burst=burst, salt=salt, drips=drips, wipe=wipe)

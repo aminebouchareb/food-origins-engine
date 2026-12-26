@@ -6,7 +6,9 @@ from .core import Ctx, D, mat, mesh, link, box, cyl, ball, lathe, poly, tube, te
 mix = lambda a, b, t: tuple(x + (y - x) * max(0, min(1, t)) for x, y in zip(a, b))
 
 
-def food_mat(glow=0.):
+def food_mat(glow=0., kind=''):
+    if kind == 'sheer':            # wafer that lets a flame shine through
+        return mat('Food sheer', kind='vcol', rough=.25, coat=.4, glow=.10, alpha=.46)
     return mat(f'Food{glow}', kind='vcol', rough=.38, coat=.25, glow=glow)
 
 
@@ -66,7 +68,7 @@ def disc_mesh(r=.16, th=.012, seed=0, kind='chip'):
         return Ctx.meshes[key]
     rnd = random.Random(seed * 7 + 1)
     A, B = (56, 14) if kind == 'hero' else (30, 8)
-    chip = kind != 'raw'
+    chip = kind not in ('raw', 'sheer')
     curl = rnd.uniform(.9, 1.5) * (.45 if kind == 'hero' else 1) if chip else .06
     ph, asp = rnd.uniform(0, 6.28), rnd.uniform(.86, .98)
     v, f, c = [], [], []
@@ -89,6 +91,8 @@ def disc_mesh(r=.16, th=.012, seed=0, kind='chip'):
                     if da < 1.05:
                         edge *= min(1, .30 + .62 * (da / 1.05) ** 2 + .07 * abs(math.sin(a * 7)))
                 x, y = q * math.cos(a) * edge, q * math.sin(a) * edge * asp
+                if kind == 'half' and y < 0:      # snapped edge
+                    y = q * .09 * noise.noise(Vector((x * 9 + seed, 4, 4)))
                 v.append((x * r, y * r, h(x, y) + side * th / 2 * (1 if i < B else .3)))
                 n = noise.noise(Vector((x * 3 + seed, y * 3, 9)))
                 if chip:
@@ -112,7 +116,7 @@ def disc_mesh(r=.16, th=.012, seed=0, kind='chip'):
     for j in range(A):
         k = (j + 1) % A
         f.append((B * A + j, off + B * A + j, off + B * A + k, B * A + k))
-    me = mesh(kind, v, f, food_mat(), colors=c, sharp=0)
+    me = mesh(kind, v, f, food_mat(kind=kind), colors=c, sharp=0)
     Ctx.meshes[key] = me
     return me
 
@@ -180,6 +184,7 @@ def one(kind, loc=(0, 0, 0), parent=None, rot=(0, 0, 0), size=1., name=None, **k
     me = {'fry': lambda: fry_mesh(k.get('th', .10), k.get('ln', .42), 2), 'thin_fry': lambda: fry_mesh(.05, .38, 3),
           'chip': lambda: disc_mesh(.17, .010, 2, 'chip'), 'hero_chip': lambda: disc_mesh(.30, .014, 5, 'hero'),
           'bitten': lambda: disc_mesh(.17, .010, 2, 'bitten'),
+          'half': lambda: disc_mesh(.17, .010, 2, 'half'), 'sheer': lambda: disc_mesh(.15, .006, 3, 'sheer'),
           'slice': lambda: disc_mesh(.13, .011, 1, 'raw'), 'potato': lambda: potato_mesh(1)}[kind]()
     return link(name or kind, me, loc, parent, rot, size)
 
@@ -236,10 +241,12 @@ def plate(loc, parent=None, r=.34, name='Plate'):
     return root
 
 
-def cutlery(loc, parent=None, name='Cutlery'):
+def cutlery(loc, parent=None, name='Cutlery', fork=True):
     root = empty(name, loc, parent)
     m = mat('Silver', (.80, .81, .84), .28, .45)
     for s in (-1, 1):
+        if s < 0 and not fork:                     # the diner is already holding it
+            continue
         box(name + ' handle', (s * .47, 0, .012), (.026, .24, .014), m, root, .005)
         if s > 0:
             poly(name + ' blade', [(-.02, 0), (.022, 0), (.018, .17), (0, .20), (-.02, .17)], .008, m, (s * .47, .11, .012), root, (-90, 0, 0))
@@ -247,6 +254,77 @@ def cutlery(loc, parent=None, name='Cutlery'):
             box(name + ' fork', (s * .47, .15, .012), (.055, .06, .012), m, root, .004)
             for i in (-1, 0, 1):
                 box(name + ' tine', (s * .47 + i * .021, .21, .012), (.010, .09, .010), m, root, .002)
+    return root
+
+
+def cloche(loc, parent=None, r=.37, h=.32, name='Cloche'):
+    """Polished silver dome that hides a dish."""
+    root = empty(name, loc, parent)
+    m = mat('Polished silver', (.86, .88, .92), .13, 1.)
+    dome = [(r * math.cos(math.pi / 2 * i / 12), .045 + (h - .045) * math.sin(math.pi / 2 * i / 12)) for i in range(12)]
+    lathe(name + ' dome', [(r * 1.05, 0), (r * 1.07, .012), (r * 1.05, .026), (r, .03)] + dome + [(.0001, h)], m, parent=root, seg=56, sharp=0, cap=False)
+    lathe(name + ' bead', [(r * 1.0, .058), (r * 1.022, .07), (r * .995, .082)], mat('Brass', (.83, .52, .16), .25, 1.), parent=root, seg=56, cap=False)
+    cyl(name + ' stem', (0, 0, h + .02), .018, .05, m, root)
+    ball(name + ' knob', (0, 0, h + .065), (.042, .042, .036), mat('Brass', (.83, .52, .16), .25, 1.), root)
+    return root
+
+
+def fork(loc=(0, 0, 0), parent=None, rot=(0, 0, 0), size=1., name='Fork'):
+    """Oversized dinner fork. Points along -Z, so it continues a straight R6 arm."""
+    root = empty(name, loc, parent, rot)
+    root.scale = (size,) * 3
+    m = mat('Polished silver', (.86, .88, .92), .13, 1.)
+    box(name + ' handle', (0, 0, -.06), (.040, .020, .34), m, root, .008)
+    box(name + ' neck', (0, 0, -.27), (.022, .016, .12), m, root, .006)
+    box(name + ' head', (0, 0, -.345), (.110, .018, .06), m, root, .008)
+    for i in range(4):
+        box(name + ' tine', (-.045 + i * .030, 0, -.425), (.013, .013, .13), m, root, .004)
+    return root
+
+
+def door(loc, parent=None, w=1.5, h=2.62, color=(.21, .070, .026), rot=(0, 0, 0), name='Door'):
+    """Hinged at its local x = 0: animate with spin(z)."""
+    root = empty(name, loc, parent, rot)
+    m, br = mat(f'Door wood {color}', color, .42, kind='wood', coat=.25), mat('Brass', (.83, .52, .16), .25, 1.)
+    box(name + ' slab', (w / 2, 0, h / 2), (w - .03, .09, h), m, root, .015)
+    for sy in (-1, 1):
+        for z, hh in ((h * .27, h * .36), (h * .73, h * .38)):
+            box(name + ' panel', (w / 2, sy * .05, z), (w * .72, .03, hh), m, root, .02)
+            box(name + ' inset', (w / 2, sy * .068, z), (w * .56, .02, hh * .78), m, root, .015)
+        box(name + ' push plate', (w - .13, sy * .058, h * .46), (.13, .02, .34), br, root, .008)
+        ball(name + ' knob', (w - .13, sy * .11, h * .46), (.05, .05, .05), br, root)
+    return root
+
+
+def mountain(loc, parent=None, r=1.0, h=1.6, n=170, size=.15, seed=3, name='Mountain'):
+    """Absurd potato mountain: an earth-dark core dressed with instanced potatoes."""
+    root = empty(name, loc, parent)
+    rnd = random.Random(seed)
+    lathe(name + ' core', [(r * .93, 0), (r * .62, h * .36), (r * .30, h * .72), (.0001, h * .94)], mat('Potato shade', (.16, .085, .035), .95), parent=root, seg=20)
+    ms = [potato_mesh(s) for s in range(5)]
+    for i in range(n):
+        k = ((i + .5) / n) ** 1.25                 # even cover: wide rows need more pieces than the tip
+        a = i * 2.39996
+        rr = r * (1 - k) * rnd.uniform(.96, 1.04)
+        o = link(f'{name} {i}', ms[i % 5], (rr * math.cos(a), rr * math.sin(a), size * .5 + h * k), root, [rnd.uniform(0, 360) for _ in range(3)], size * rnd.uniform(.85, 1.25))
+        o['piece'] = i
+    return root
+
+
+def cog(loc, parent=None, r=.5, teeth=12, depth=.12, color=(.62, .30, .10), rot=(0, 0, 0), name='Cog'):
+    root = empty(name, loc, parent, rot)
+    m, dark = mat(f'Cog {color}', color, .35, .8), mat('Cast iron', (.030, .030, .034), .42, .7)
+    pts = []
+    for i in range(teeth):
+        for q, rr in ((-.30, .84), (-.20, 1.), (.20, 1.), (.30, .84)):
+            a = -(i + q) * math.tau / teeth
+            pts.append((r * rr * math.cos(a), r * rr * math.sin(a)))
+    poly(name + ' gear', pts, depth, m, (0, depth / 2, 0), root)
+    cyl(name + ' web', (0, -depth * .55, 0), r * .58, .03, dark, root, .01, rot=(90, 0, 0))
+    for i in range(5):
+        a = i * math.tau / 5
+        cyl(name + ' bolt', (r * .38 * math.cos(a), -depth * .7, r * .38 * math.sin(a)), r * .09, .05, m, root, .01, 14, (90, 0, 0))
+    cyl(name + ' hub', (0, -depth * .7, 0), r * .17, .10, m, root, .015, rot=(90, 0, 0))
     return root
 
 

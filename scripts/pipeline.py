@@ -66,7 +66,14 @@ def grade(h, captions):
     return g + ',format=yuv420p'
 
 
-def encode(o, frames, out, fps, first, count, captions, crf, height, total):
+def static_gain(wav, target=-14., ceiling=-1.5):
+    """One fixed gain for the whole mix. Dynamic loudness would lift the written silences back up."""
+    r = subprocess.run([FF, '-hide_banner', '-nostats', '-i', str(wav), '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True, encoding='utf-8', check=True)
+    i = float(r.stderr.rsplit('I:', 1)[1].split('LUFS')[0])
+    return f'volume={target - i:.2f}dB,alimiter=limit={10 ** (ceiling / 20):.3f}:attack=2:release=60:level=false,aresample=48000'
+
+
+def encode(o, frames, out, fps, first, count, captions, crf, height, total, ep={}):
     fonts = o / 'fonts'
     fonts.mkdir(exist_ok=True)
     for f in (ROOT / 'assets' / 'fonts').glob('*.ttf'):
@@ -74,11 +81,15 @@ def encode(o, frames, out, fps, first, count, captions, crf, height, total):
     vf = grade(height, captions and (o / 'captions.ass').exists())
     if first > 1:                                  # captions are timed from the start of the episode
         vf = f'setpts=PTS+{(first - 1) / fps}/TB,{vf},setpts=PTS-STARTPTS'
-    if first + count - 1 >= total:                 # comic cut to black on the final two frames
+    for x, y in ep.get('blackouts', []):           # authored cuts to black, in seconds
+        i, j = max(0, round(x * fps) + 1 - first), round(y * fps) - first
+        if j >= 0 and i < count:
+            vf += f",drawbox=color=black:t=fill:enable='between(n,{i},{j})'"
+    if 'blackouts' not in ep and first + count - 1 >= total:                 # comic cut to black on the final two frames
         vf += f",drawbox=color=black:t=fill:enable='gte(n,{count - 2})'"
     cmd = [FF, '-v', 'error', '-y', '-framerate', fps, '-start_number', first, '-i', frames.resolve() / 'frame_%04d.png']
     if (o / 'audio.wav').exists():
-        cmd += ['-ss', (first - 1) / fps, '-i', 'audio.wav', '-af', 'loudnorm=I=-14:TP=-2:LRA=11,aresample=48000', '-c:a', 'aac', '-b:a', '192k']
+        cmd += ['-ss', (first - 1) / fps, '-i', 'audio.wav', '-af', static_gain(o / 'audio.wav') if ep.get('loudness') == 'static' else 'loudnorm=I=-14:TP=-2:LRA=11,aresample=48000', '-c:a', 'aac', '-b:a', '192k']
     cmd += ['-frames:v', count, '-t', count / fps, '-filter_complex', f'[0:v]{vf}[v]', '-map', '[v]']
     if (o / 'audio.wav').exists():
         cmd += ['-map', '1:a']
@@ -152,7 +163,7 @@ def main():
         render(','.join(map(str, ks)), a.preset or 'preview', o / 'stills')
     elif a.stage == 'preview':
         render(f'1-{5 * fps}', a.preset or 'preview', o / 'preview_frames')
-        encode(o, o / 'preview_frames', 'preview.mp4', fps, 1, 5 * fps, not a.no_captions, 17, 1280, total)
+        encode(o, o / 'preview_frames', 'preview.mp4', fps, 1, 5 * fps, not a.no_captions, 17, 1280, total, d)
     elif a.stage == 'clips':                       # short review windows, without touching the rest of the episode
         wins = fr.windows(a.clips, d['duration'])
         if sum(y - x for x, y in wins) > d['duration'] / 2 and not a.allow_full:
@@ -161,12 +172,12 @@ def main():
         if a.shard == '0/1':
             for x, y in wins:
                 n = (y - x) * fps
-                i = encode(o, o / 'clip_frames', f'clip_{x:02}-{y:02}.mp4', fps, x * fps + 1, n, not a.no_captions, 17, 960, total)
+                i = encode(o, o / 'clip_frames', f'clip_{x:02}-{y:02}.mp4', fps, x * fps + 1, n, not a.no_captions, 17, 960, total, d)
                 expect(i, (i['width'], i['height']), n, fps)
     elif a.stage == 'animatic':
         render(f'1-{total}', a.preset or 'check', o / 'animatic_frames')
         if a.shard == '0/1':                       # parallel jobs only render; the last call finds every frame and encodes
-            i = encode(o, o / 'animatic_frames', 'animatic.mp4', fps, 1, total, not a.no_captions, 21, 480, total)
+            i = encode(o, o / 'animatic_frames', 'animatic.mp4', fps, 1, total, not a.no_captions, 21, 480, total, d)
             expect(i, (i['width'], i['height']), total, fps)
     elif a.stage == 'render':
         if not a.allow_full:
@@ -195,11 +206,11 @@ def main():
             part = fr.longest_run(set(range(1, total + 1)) - set(bad))[:5 * fps]
             if not part:
                 p.error('No valid frame yet')
-            expect(encode(o, o / 'frames', 'sample.mp4', fps, part[0], len(part), not a.no_captions, 17, FULL[1], total), FULL, len(part), fps)
+            expect(encode(o, o / 'frames', 'sample.mp4', fps, part[0], len(part), not a.no_captions, 17, FULL[1], total, d), FULL, len(part), fps)
         elif bad and a.stage != 'verify':
             p.error(f'{len(bad)} invalid frames: {fr.ranges(bad)}. Run the repair stage.')
         elif a.stage == 'assemble':
-            expect(encode(o, o / 'frames', 'episode.mp4', fps, 1, total, not a.no_captions, 17, FULL[1], total), FULL, total, fps)
+            expect(encode(o, o / 'frames', 'episode.mp4', fps, 1, total, not a.no_captions, 17, FULL[1], total, d), FULL, total, fps)
 
 
 if __name__ == '__main__':

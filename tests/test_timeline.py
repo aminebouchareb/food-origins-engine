@@ -63,6 +63,8 @@ class Episodes(unittest.TestCase):
                 self.assertTrue(0 <= t <= d['duration'], e)
                 if who.startswith('light:'):
                     self.assertIn(verb, ('power', 'color')); self.assertIn(who[6:].split('.')[0], s['sets']); continue
+                if '+' in who:                     # several props share one verb
+                    self.assertTrue(all(w in s['props'] for w in who.split('+')), e); self.assertIn(verb, P, e); continue
                 actor = who[1:] in s['groups'] if who[0] == '@' else who in s['cast']
                 self.assertTrue(actor or who in s['props'], e)
                 self.assertIn(verb, A if actor else P, e)
@@ -100,6 +102,45 @@ class Episodes(unittest.TestCase):
     def test_full_render_needs_approval(self):
         r = subprocess.run([sys.executable, ROOT / 'scripts' / 'pipeline.py', 'render', '--quality', 'final'], capture_output=True, text=True)
         self.assertNotEqual(r.returncode, 0); self.assertIn('--allow-full', r.stderr)
+
+
+class ForbiddenCrunch(unittest.TestCase):
+    """Story rules of the approved screenplay that a later edit must not break by accident."""
+    def setUp(self):
+        self.t, self.s = load(ROOT / 'episodes/potato_chips_v2', 'timeline.json'), load(ROOT / 'episodes/potato_chips_v2', 'scene.json')
+
+    def test_dialogue_is_verbatim(self):
+        want = ["Whatever happens, don't let him eat with his fingers.", 'Why?', 'Is this a potato or a piece of furniture?', 'Thinner.', 'Or find yourself another job.',
+                'As you wish.', "That's practically paper!", 'Perfect.', 'Oh no...', 'EVERYBODY!', 'PUT YOUR FORKS DOWN!', 'I WANT FIFTY MORE!', 'What have I created?',
+                'He tried to make a potato impossible to eat.', 'Instead, he made it almost impossible to stop.']
+        self.assertEqual([q['text'] for q in self.t['dialogue']], want)
+
+    def test_cuts_are_on_whole_frames(self):       # otherwise the next shot overwrites the last camera key and the camera flies off
+        for a, b, n in self.t['shots']:
+            self.assertAlmostEqual(b * 30, round(b * 30), places=1, msg=n)
+
+    def test_silences_stay_silent(self):
+        for a, b in self.t['silences']:
+            for m in self.t['music']:
+                self.assertFalse(m[0] < b and m[1] > a, (a, b, m))
+            for q in self.t['dialogue']:
+                self.assertFalse(q['start'] < b and q['end'] > a, (a, b, q))
+            for x in self.t['effects']:
+                self.assertFalse(a <= x[0] < b, (a, b, x))
+
+    def test_finished_chips_stay_secret(self):
+        for e in self.s['events']:
+            if e[2] == 'show' and e[0] < self.t['reveal'] - .01:
+                for w in e[1].split('+'):
+                    p = self.s['props'][w]
+                    self.assertFalse(p['kind'] == 'chips' or (p.get('args') or {}).get('what') in ('chip', 'half', 'bitten', 'hero_chip'), e)
+        for n, p in self.s['props'].items():
+            if p['kind'] == 'chips':
+                self.assertIs(p.get('on'), False, n)
+
+    def test_legend_label_and_blackouts(self):
+        self.assertIn('legend', self.t['titles'][0][2].lower())
+        self.assertEqual([b for _, b in self.t['blackouts']], [4.0, 60.0])
 
 
 if __name__ == '__main__':

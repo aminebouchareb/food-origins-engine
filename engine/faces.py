@@ -79,6 +79,9 @@ EYES = {
     'awe':      dict(w=.042, h=.066, glint=1.8, brow=(.142, -.018, .010)),
     'smug':     dict(lid=(.040, .08), brow=(.112, .016, .010), right=.034),
     'disgust':  dict(lid=(.036, .22), low=.0, brow=(.094, .030, .0), right=.030, th=.026),
+    'dots':     dict(w=.015, h=.022, glint=.5, brow=(.140, -.022, .010)),      # frozen shock
+    'crushed':  dict(lid=(.056, -.34), brow=(.112, -.044, .004)),
+    'sly':      dict(lid=(.034, .20), low=.004, brow=(.092, .030, .004), right=.034, th=.026),
     'deadpan':  dict(lid=(.046, .0), brow=(.104, .0, .0)),
 }
 MOUTHS = {
@@ -90,6 +93,8 @@ MOUTHS = {
     'o': dict(w=.028, k=0, open=.052, ring=1), 'gasp': dict(w=.040, k=0, open=.092, ring=1),
     'grit': dict(w=.082, k=-.014, open=.050, teeth=1.),
     'chew1': dict(w=.040, k=-.010, th=.018), 'chew2': dict(w=.052, wavy=.007, th=.018),
+    'gulp': dict(w=.034, wavy=.006, th=.016), 'sob': dict(w=.056, k=-.034, th=.017),
+    'wicked': dict(w=.104, k=.050, open=.044, teeth=1., skew=.018),
     # speech shapes, one family per mood
     'talk_a': dict(w=.046, k=.004, open=.026, teeth=.5), 'talk_b': dict(w=.054, k=.004, open=.060, teeth=.28, tongue=1),
     'mad_a': dict(w=.072, k=-.016, open=.040, teeth=.8), 'mad_b': dict(w=.082, k=-.022, open=.096, teeth=.26, tongue=1),

@@ -5,6 +5,7 @@ Arm pose = (lift, spread, inward) degrees; lift 90 points forward, 180 straight 
 'R' is the actor's own right hand (viewer left when facing camera).
 """
 import math, random
+from mathutils import Euler, Vector
 from .core import (Ctx, D, mat, box, cyl, ball, poly, tube, lathe, empty, link, mesh, track, Switch, rounded_profile, frame)
 from . import faces
 
@@ -55,6 +56,16 @@ POSES = {
     'sigh':     dict(R=(10, 6, 0), L=(10, 6, 0), body=(10, 0, 0)),
     'droop':    dict(R=(2, 2, 0), L=(2, 2, 0), body=(9, 0, 0)),
     'shock':    dict(R=(24, 48, 0), L=(24, 48, 0), body=(-11, 0, 0)),
+    'offer':    dict(R=(4, 6, 0), L=(66, 0, 10), body=(8, 0, 0)),
+    'lift_lid': dict(R=(150, 14, 0), L=(20, 8, 0), body=(-4, 0, 4)),
+    'nibble':   dict(R=(96, 0, 55), L=(62, 0, 14), body=(3, 0, 0)),
+    'nibble_st': dict(R=(96, 0, 55), L=(8, 6, 0), body=(2, 0, 0)),
+    'fork_up':  dict(R=(100, 0, 22), L=(64, 0, 14), body=(2, 0, 0)),
+    'fist':     dict(R=(120, 0, 20), L=(120, 0, 20), body=(6, 0, 0)),
+    'fist_dn':  dict(R=(84, 0, 34), L=(84, 0, 34), body=(12, 0, 0)),
+    'shout':    dict(R=(14, 100, 0), L=(14, 100, 0), body=(10, 0, 0)),
+    'halt':     dict(R=(96, 0, -8), L=(10, 70, 0), body=(8, 0, 0)),
+    'plead':    dict(R=(46, 0, 30), L=(46, 0, 30), body=(-7, 0, 0)),
     'bag':      dict(R=(70, 0, 8), L=(70, 0, 8), body=(0, 0, 0)),
     'bag_low':  dict(R=(46, 0, 8), L=(46, 0, 8), body=(3, 0, 0)),
     'bag_open': dict(R=(80, 10, 4), L=(80, 10, 4), body=(7, 0, 0)),
@@ -192,6 +203,18 @@ class Actor:
             v = cm('hat_color', (.8, .6, .6))
             lathe(n + ' bonnet', [(.0001, 0), (.33, .01), (.35, .03), (.27, .05), (.24, .15), (.12, .20), (.0001, .21)], v, (0, .02, .17), h, 40, wave=_ruffle)
             ball(n + ' rose', (.18, -.17, .27), (.055, .055, .045), mat('Rose', (.7, .05, .08), .5), h)
+        elif L.get('hat') == 'tophat':
+            v = cm('hat_color', (.022, .020, .026))
+            lathe(n + ' top hat', [(.0001, 0), (.385, .01), (.40, .03), (.385, .038), (.262, .034), (.252, .10), (.268, .44), (.255, .455), (.0001, .455)], v, (0, .01, .165), h, 40)
+            lathe(n + ' hat band', [(.268, .04), (.262, .12)], cm('band', (.62, .03, .05)), (0, .01, .165), h, 40, cap=False)
+        elif L.get('hat') == 'headphones':
+            v = cm('hat_color', (.9, .9, .92))
+            tube(n + ' headband', [(-.285, .02, .02), (-.27, .02, .25), (0, .02, .375), (.27, .02, .25), (.285, .02, .02)], .026, v, parent=h)
+            for s in (-1, 1):
+                cyl(n + ' earcup', (s * .285, .02, -.02), .105, .085, v, h, .03, rot=(0, 90, 0))
+        if L.get('monocle'):
+            c, r_ = .083, .066
+            tube(n + ' monocle', [(c + r_ * math.cos(a), -math.sqrt(max(0, .268 ** 2 - (c + r_ * math.cos(a)) ** 2)), .040 + r_ * 1.05 * math.sin(a)) for a in [i * math.tau / 10 for i in range(10)]], .0075, gold, parent=h, cyclic=True)
         if L.get('glasses'):
             for s in (-1, 1):
                 tube(n + ' lens', [(s * .083 + .058 * math.cos(a), -.262 + .03 * abs(s * .083 + .058 * math.cos(a)) * 2, .036 + .058 * math.sin(a))
@@ -336,6 +359,10 @@ class Actor:
     def arm_to(self, t, side, lift, spread, inward, d=.3):
         self.t[side].to(t, d, self._arm(side, (lift, spread, inward)), .08)
 
+    def lean(self, t, fwd=0, side=0, twist=0, d=.3):
+        """Torso only: side + = viewer right for an actor facing the camera."""
+        self.t['body'].to(t, d, (fwd, side, twist), .06)
+
     def look_at(self, t, turn=0, nod=0, tilt=0, d=.25):
         """turn + = actor's left (viewer right); nod + = down."""
         self.t['head'].to(t, d, (nod, tilt, turn), .10)
@@ -402,6 +429,39 @@ class Actor:
     def nod(self, t, n=2, amp=12, d=.16):
         for i in range(n):
             self.look_at(t + 2 * i * d, 0, amp, 0, d); self.look_at(t + (2 * i + 1) * d, 0, -2, 0, d)
+
+    def _latest(self, k, t):
+        """Authored value of one channel at time t (events may be listed in any order)."""
+        v = list(self.t[k].rest)
+        for _, _, tg, _ in sorted((e for e in self.t[k].ev if e[0] <= t + 1e-6), key=lambda e: e[0]):
+            v = [a if b is None else b for a, b in zip(v, tg)]
+        return v
+
+    def aim(self, t, side, x, y, z, d=.3, over=.05):
+        """Point an arm so the hand goes to a set-local point: shoulders to grab, plates to push, chips to pick."""
+        body = Euler([D(a) for a in self._latest('body', t)]).to_matrix()
+        yaw = Euler((0, 0, D(self._latest('yaw', t)[2]))).to_matrix()
+        lx, ly, lz = self._latest('loc', t)
+        w = yaw.transposed() @ Vector((x + self.o[0] - lx, y + self.o[1] - ly, z - lz)) - Vector((0, 0, self._latest('hip', t)[2] + .2))
+        v = (body.transposed() @ w - Vector((-.6 if side == 'R' else .6, 0, .6))).normalized()
+        self.t[side].to(t, d, (-math.degrees(math.acos(max(-1, min(1, -v.z)))), 0, math.degrees(math.atan2(v.x, -v.y))), over)
+
+    def laugh(self, t0, t1, rate=4.4, amp=1.):
+        """Rocking belly laugh; each actor gets a slightly different rhythm."""
+        q = 1 / (rate * (.9 + .2 * random.Random(self.name).random()))
+        t, i = t0, 0
+        while t < t1 - .04:
+            self.t['body'].to(t, q * .5, ((-12 if i % 2 else 5) * amp, 3 * (-1) ** (i // 2), 0))
+            self.look_at(t, 5 * (-1) ** (i // 2), (-14 if i % 2 else 4) * amp, 0, q * .5)
+            t += q * .5; i += 1
+
+    def tremble(self, t0, t1, amp=1.2, rate=11):
+        """Nervous shaking around the pose held at t0; whatever sits on the tray shakes too."""
+        b = self._latest('body', t0)
+        for i in range(int((t1 - t0) * rate)):
+            s = 1 if i % 2 else -1
+            self.t['body'].to(t0 + i / rate, 1 / rate, (b[0] + .5 * amp * s, b[1] + amp * s, b[2]))
+        self.t['body'].to(t1, .1, b)
 
     def chop(self, t0, t1, rate=3., amp=1.):
         """Alternating anticipation/strike poses; returns strike times for props and SFX."""

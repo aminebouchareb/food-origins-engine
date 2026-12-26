@@ -131,7 +131,7 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Word,{font},{size},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,0,0,0,0,100,100,1,0,1,10,4,2,80,80,{mv},1
-Style: Legend,{font},56,&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,0,0,0,0,100,100,1,0,1,5,2,8,80,80,150,1
+Style: Legend,{font},{st.get('title_size', 56)},&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,0,0,0,0,100,100,1,0,1,{5 if st.get('title_size', 56) < 70 else 8},2,8,80,80,{st.get('title_v', 150)},1
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
@@ -202,7 +202,7 @@ def main():
             ww = [[t, q['start'] + k[j], q['start'] + k[j + 1]] for j, t in enumerate(txt)]
         nxt = dl[i + 1]['start'] if i + 1 < len(dl) else d['duration']
         lines.append(dict(speaker=q['speaker'], start=q['start'], end=round(q['start'] + L, 3), words=ww, next=nxt, mouth=mouth_cues(x, SR, q['start'])))
-        rep.append(dict(speaker=q['speaker'], start=q['start'], slot=round(slot, 2), spoken_s=round(L, 2), rate=round(speed, 2), truncated=full > slot * SR + .05 * SR, word_timing='model' if len(words) == len(txt) else 'estimated'))
+        rep.append(dict(speaker=q['speaker'], start=q['start'], slot=round(slot, 2), spoken_s=round(L, 2), rate=round(speed, 2), words_per_s=round(len(q['text'].split()) / L, 2), truncated=full > slot * SR + .05 * SR, word_timing='model' if len(words) == len(txt) else 'estimated'))
     music = sound.score(d.get('music', []), d['duration'], SR)
     sfx = sound.effects(d['effects'], d['duration'], SR)
     env = np.convolve(np.abs(vo[:, 0]), np.ones(SR // 8) / (SR // 8), 'same')
@@ -217,6 +217,9 @@ def main():
     captions(lines, d, a.out / 'captions.ass')
     (a.out / 'audio_report.json').write_text(json.dumps(dict(tts=tts.name, music='original, synthesised in scripts/sound.py', duration=d['duration'], lines=rep), indent=1))
     bad = [r for r in rep if r['truncated']]
+    rushed = [x for x in rep if x['rate'] > d.get('max_rate', 99)]
+    if rushed:
+        raise SystemExit(f'Speech too fast for its slot: {rushed}')
     print(f"AUDIO {tts.name}: {len(rep)} lines, {len(bad)} truncated, max rate {max(r['rate'] for r in rep)}, {d['duration']}s")
     if bad:
         print('TRUNCATED', bad)

@@ -84,3 +84,5 @@ Compared by eye with the original videos: cotton candy (63.6 s) and both pizza e
 | True peak +3.8 dBFS on the crunches | oversampled limiter, AAC at 320 kbit/s (static-loudness episodes only) |
 
 Known limits: provisional Kokoro voices, weakest when shouting; rigid one-piece arms; the bitten chip covers part of the customer's face at 40 s; shots average 1.5 s against 2.3-2.9 s in the reference videos; the frozen city reference is another edit of the same episode.
+
+GitHub run 51939717788 (commit 10c88ed) succeeded. Published as `potato_chips_v2-animatic-58cb1c811e.mp4` in the `draft` release: 270x480, 1,800 frames, 60.0 s, H.264 and AAC, 7.5 MB; -14.9 LUFS, true peak -0.5 dBFS; black and the two measured silences as planned. Compared with the local render over all frames, and the seven least similar by eye: same picture, captions and mouths differ by a few frames because the voice engine times speech differently on Linux.
